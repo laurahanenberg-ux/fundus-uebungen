@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Übung C/D-Wert schätzen</title>
+<style>
+/* Layout: oben die Schrittanzeige, darunter das Fundusbild als Arbeitsfläche mit dem Punkte-Wechsel direkt darüber; am Desktop rechts daneben die Auswertung. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff; --disc:#1f9d4c; --cup:#0e8fb0; --fovea:#d0a000; --sol:#ffffff;
+  --ok:#4F7A55; --warn:#9A6B14; --crit:#b0322a;
+  color-scheme:light;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --head:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 32px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+h1{font-family:var(--head);font-size:1.35rem;margin:0;text-wrap:balance}
+.intro{color:var(--muted);margin:4px 0 0;max-width:65ch}
+.testnote{font-size:.85rem;border:1px dashed var(--warn);border-radius:8px;padding:8px 10px;margin:0;max-width:75ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--fg);padding:9px 12px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);max-width:100%}
+.upload{position:relative;overflow:hidden}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* Schrittanzeige */
+.steps{display:grid;gap:8px;background:var(--accent);color:var(--onaccent);border-radius:10px;padding:10px 12px}
+.chips{display:flex;gap:6px;list-style:none;margin:0;padding:0;font-size:.8rem;flex-wrap:wrap}
+.chips li{border:1.5px solid currentColor;border-radius:999px;padding:1px 9px;opacity:.55}
+.chips li.on{opacity:1;background:var(--onaccent);color:var(--accent);font-weight:700}
+.chips li.done{opacity:.85;text-decoration:line-through}
+.steprow{display:flex;gap:10px;align-items:center}
+.bang{flex:none;width:30px;height:30px;border-radius:50%;background:var(--onaccent);color:var(--accent);display:grid;place-items:center;font-family:var(--head);font-weight:700;font-size:1.2rem}
+.steptext{font-weight:700;font-size:1.05rem;margin:0;flex:1;min-width:0}
+.steps .btn{background:transparent;color:var(--onaccent);border-color:currentColor;padding:6px 10px;font-size:.85rem;flex:none}
+
+.main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.main{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.left{display:grid;gap:10px;min-width:0;align-content:start}
+.work{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shapebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;font-size:.9rem}
+.shapebar .seg button{padding:7px 12px}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.stage{position:relative;background:#000;max-width:100%}
+.ov{position:absolute;left:8px;right:8px;top:8px;background:rgba(0,0,0,.72);color:#fff;border:2px solid var(--accent);border-radius:8px;padding:8px 10px;font-weight:700;pointer-events:none;display:flex;gap:8px;align-items:center}
+[hidden]{display:none!important}
+.ov .bang{width:24px;height:24px;font-size:1rem;background:var(--accent);color:var(--onaccent)}
+svg{display:block;width:100%;aspect-ratio:1/1;touch-action:none;user-select:none;-webkit-user-select:none}
+.shape{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.hit{fill:none;stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;cursor:move}
+.h{stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:14px;min-width:0;align-content:start}
+.lbl{font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hero{display:grid;gap:4px;border:2px solid var(--accent);border-radius:10px;padding:10px 12px}
+.hero .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.val{font-family:var(--head);font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.est{color:var(--muted);font-size:.95rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:600;border:1.5px solid currentColor}
+.pill.ok{color:var(--ok)} .pill.warn{color:var(--warn)} .pill.crit{color:var(--crit)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right}
+.small{font-size:.85rem;color:var(--muted)}
+.key{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;vertical-align:-1px;margin-right:6px}
+.rim{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:.9rem}
+.rim .b{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.rim .b i{display:block;height:100%;background:var(--disc)}
+.rim .b i.low{background:var(--warn)}
+.help{color:var(--muted);font-size:.88rem;margin:0}
+.help b{color:var(--fg);font-weight:600}
+.cmp{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.cmp p{margin:0}
+textarea{width:100%;min-height:92px;font:inherit;font-size:.85rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;box-sizing:border-box}
+.note{font-size:.85rem;color:var(--muted);min-height:1.2em}
+details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
+.autor{border:2px dashed var(--accent);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.autor p{margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Übung C/D-Wert schätzen</h1>
+    <p class="intro">Leg die grüne Linie auf den Papillenrand und die blaue auf den Rand der Exkavation. Der Rand der Exkavation liegt dort, wo die kleinen Gefäße abbiegen und in die Tiefe tauchen. Danach vergleichst du mit der Musterlösung.</p>
+  </header>
+  <p class="testnote" id="testnote"><b>Testfassung:</b> Die Lösungen der beiden Testbilder sind Platzhalter und fachlich nicht geprüft. Sie zeigen nur, wie der Vergleich funktioniert.</p>
+
+  <div class="bar">
+    <label for="pick" style="font-size:.9rem">Bild</label>
+    <select id="pick"></select>
+    <span class="btn upload">Eigenes Foto laden<input type="file" id="file" accept="image/*" aria-label="Eigenes Fundusfoto laden"></span>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="steps" aria-live="polite">
+        <ol class="chips"><li id="c1">1 Papille</li><li id="c2">2 Foveola</li><li id="c3">3 Ränder einstellen</li></ol>
+        <div class="steprow"><span class="bang" aria-hidden="true">!</span><p class="steptext" id="steptext"></p><button class="btn" id="reset">Neu anfangen</button></div>
+      </div>
+
+      <div class="work">
+        <div class="shapebar" id="shapebar">
+          <span><span class="sw" style="background:var(--disc)"></span>Papillenrand</span>
+          <div class="seg" role="group" aria-label="Punkte am Papillenrand"><button id="d4" aria-pressed="true">4 Punkte</button><button id="d8" aria-pressed="false">8 Punkte</button></div>
+          <span><span class="sw" style="background:var(--cup)"></span>Exkavation</span>
+          <div class="seg" role="group" aria-label="Punkte an der Exkavation"><button id="c4" aria-pressed="true">4 Punkte</button><button id="c8" aria-pressed="false">8 Punkte</button></div>
+        </div>
+        <div class="stage">
+          <svg id="svg" viewBox="0 0 200 200" aria-label="Fundusbild mit Messlinien">
+            <defs>
+              <filter id="green" color-interpolation-filters="sRGB">
+                <feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+                <feComponentTransfer><feFuncR type="linear" slope="2.4" intercept="-0.55"/><feFuncG type="linear" slope="2.4" intercept="-0.55"/><feFuncB type="linear" slope="2.4" intercept="-0.55"/></feComponentTransfer>
+              </filter>
+              <filter id="con" color-interpolation-filters="sRGB">
+                <feComponentTransfer><feFuncR type="linear" slope="1.7" intercept="-0.35"/><feFuncG type="linear" slope="1.9" intercept="-0.3"/><feFuncB type="linear" slope="1.9" intercept="-0.1"/></feComponentTransfer>
+              </filter>
+            </defs>
+            <image id="img" x="0" y="0" width="100" height="100" href=""/>
+            <g id="sol"></g>
+            <g id="layer"></g>
+          </svg>
+          <div class="ov" id="ov" hidden><span class="bang" aria-hidden="true">!</span><span id="ovtext"></span></div>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Darstellung">
+          <button id="f-none" aria-pressed="true">Farbe</button>
+          <button id="f-con" aria-pressed="false">Kontrast</button>
+          <button id="f-green" aria-pressed="false">Grünkanal</button>
+        </div>
+        <div class="seg" role="group" aria-label="Ausschnitt">
+          <button id="v-disc" aria-pressed="true">Papille</button>
+          <button id="v-full" aria-pressed="false">Ganzes Bild</button>
+        </div>
+        <button class="btn" id="zin" aria-label="Vergrößern">+</button>
+        <button class="btn" id="zout" aria-label="Verkleinern">−</button>
+      </div>
+      <p class="help"><b>So geht’s:</b> Zieh jeden Punkt dorthin, wo der Rand verläuft, auch schräg. Bei einer schrägen oder unregelmäßigen Papille und bei einer Kerbe nimmst du 8 Punkte. Die blaue Linie verschiebst du am Punkt in der Mitte, die grüne an der Linie selbst. Auf freier Fläche ziehen verschiebt den Ausschnitt, mit zwei Fingern zoomst du.</p>
+    </div>
+
+    <div class="panel" id="panel">
+      <div class="autor" id="autor" hidden>
+        <p><b>Musterlösung festlegen</b></p>
+        <p class="small">Leg Papillenrand, Exkavation und Foveola so, wie sie in der Musterlösung liegen sollen. Kopiere dann den Text und schick ihn Claude im Chat, zusammen mit dem Bild.</p>
+        <textarea id="autorout" readonly aria-label="Musterlösung als Text"></textarea>
+        <div class="bar"><button class="btn primary" id="autorcopy">Musterlösung kopieren</button></div>
+        <div class="note" id="autornote" aria-live="polite"></div>
+      </div>
+      <div class="hero">
+        <span class="lbl">C/D-Wert vertikal</span>
+        <div class="row"><span class="val" id="cdv">–</span><span class="est">geschätzt</span><span class="pill" id="cdstate" hidden></span></div>
+        <span class="small" id="cdnote"></span>
+      </div>
+      <table>
+        <tr><td>C/D horizontal</td><td id="cdh">–</td></tr>
+        <tr><td><span class="key" style="border-color:var(--disc)"></span>Papillengröße</td><td><b id="size">–</b><div class="small" id="sizen"></div></td></tr>
+        <tr><td><span class="key" style="border-color:var(--fovea)"></span>Foveola unterhalb der Papillenmitte</td><td id="infer">–</td></tr>
+      </table>
+      <div style="display:grid;gap:6px">
+        <span class="lbl">Randsaum, schmalste Stelle je Seite</span>
+        <div class="rim" id="rim"></div>
+        <span class="small" id="isnt"></span>
+      </div>
+      <div class="cmp">
+        <div class="bar"><button class="btn primary" id="showsol">Musterlösung zeigen</button></div>
+        <div id="cmp" aria-live="polite"></div>
+      </div>
+      <details>
+        <summary>Werte kopieren</summary>
+        <div style="display:grid;gap:6px;margin-top:8px">
+          <textarea id="out" readonly aria-label="Werte zum Kopieren"></textarea>
+          <div class="bar"><button class="btn" id="copy">Werte kopieren</button></div>
+          <div class="note" id="note" aria-live="polite"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* Größengrenzen in Papillendurchmessern bis zur Foveola (von Laura bestätigt am 30.11.2026). */
+  var GROSS_UNTER=2.4, KLEIN_UEBER=3.2;
+  /* Linie aus vier Punkten oben, rechts, unten, links. */
+  function Q(cx,cy,rx,ry){return {pts:[{x:cx,y:cy-ry},{x:cx+rx,y:cy},{x:cx,y:cy+ry},{x:cx-rx,y:cy}]};}
+  /* Bilder. loesung = Musterlösung. Die Testbilder haben nur Platzhalter. */
+  var IMGS=[
+    {id:"t1",name:"Testbild 1, linkes Auge",src:"os.jpg",w:1038,h:774,test:true,
+     loesung:{disc:Q(359,376,53,49),cup:Q(357,376,34,29),fov:{x:592,y:406}}},
+    {id:"t2",name:"Testbild 2, rechtes Auge",src:"od.jpg",w:1027,h:770,test:true,
+     loesung:{disc:Q(681,389,50,44),cup:Q(677,391,30,29),fov:{x:435,y:405}}}
+  ];
+  var AUTOR=location.hash==="#autor";
+
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  function fmt(n,d){return n.toFixed(d).replace(".",",");}
+  function fresh(){return {step:"disc",disc:null,cup:null,fov:null};}
+  var KEY="cd-uebung-v2", st={};
+  try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv)st=sv;}catch(e){}
+  IMGS.forEach(function(im){if(!st[im.id])st[im.id]=fresh();});
+  function save(){var o={};IMGS.forEach(function(im){if(!im.local)o[im.id]=st[im.id];});try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+
+  var cur=IMGS[0], mode="disc", zoomW=230, vb={x:0,y:0,w:230,h:230}, showSol=false;
+  var svg=document.getElementById("svg"), img=document.getElementById("img"), layer=document.getElementById("layer"), solG=document.getElementById("sol");
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+  function $(id){return document.getElementById(id);}
+  function S(){return st[cur.id];}
+
+  /* ---- Linie: geschlossene weiche Kurve durch alle Punkte.
+     Der Faktor k sorgt dafür, dass 4 oder 8 Punkte auf einer Ellipse auch eine Ellipse ergeben, auch wenn sie schräg liegt. ---- */
+  function seg(P,i,t){var n=P.length,k=4*Math.tan(Math.PI/(2*n))/Math.sin(2*Math.PI/n);
+    var p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+    var c1={x:p1.x+k*(p2.x-p0.x)/6,y:p1.y+k*(p2.y-p0.y)/6},c2={x:p2.x-k*(p3.x-p1.x)/6,y:p2.y-k*(p3.y-p1.y)/6},u=1-t;
+    return {x:u*u*u*p1.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*p2.x,y:u*u*u*p1.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*p2.y};}
+  function sample(sh){var P=sh.pts,out=[],m=Math.round(160/P.length);
+    for(var i=0;i<P.length;i++)for(var j=0;j<m;j++)out.push(seg(P,i,j/m));return out;}
+  function centroid(sh){var x=0,y=0;sh.pts.forEach(function(p){x+=p.x;y+=p.y;});return {x:x/sh.pts.length,y:y/sh.pts.length};}
+  function setCount(sh,n){var P=sh.pts;if(P.length===n)return;
+    if(n>P.length){var o=[];for(var i=0;i<P.length;i++){o.push(P[i]);o.push(seg(P,i,0.5));}sh.pts=o;}
+    else sh.pts=P.filter(function(p,i){return i%2===0;});}
+  function pathD(poly){return "M"+poly.map(function(p){return p.x.toFixed(2)+" "+p.y.toFixed(2);}).join(" L")+" Z";}
+  function bbox(poly){var b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};poly.forEach(function(p){b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x);b.y0=Math.min(b.y0,p.y);b.y1=Math.max(b.y1,p.y);});return b;}
+  function rayDist(poly,o,ang){var dx=Math.cos(ang),dy=Math.sin(ang),best=null;
+    for(var i=0;i<poly.length;i++){var a=poly[i],b=poly[(i+1)%poly.length],ex=b.x-a.x,ey=b.y-a.y,den=dx*ey-dy*ex;
+      if(Math.abs(den)<1e-12)continue;var t=((a.x-o.x)*ey-(a.y-o.y)*ex)/den,u=((a.x-o.x)*dy-(a.y-o.y)*dx)/den;
+      if(t>0&&u>=0&&u<=1&&(best===null||t<best))best=t;}return best;}
+
+  function metrics(s){
+    if(!s.disc||!s.cup||!s.fov)return null;
+    var dp=sample(s.disc),cp=sample(s.cup),db=bbox(dp),cb=bbox(cp);
+    var dV=db.y1-db.y0,dH=db.x1-db.x0,cV=cb.y1-cb.y0,cH=cb.x1-cb.x0,diam=(dV+dH)/2;
+    var dc={x:(db.x0+db.x1)/2,y:(db.y0+db.y1)/2};
+    var dist=Math.hypot(s.fov.x-dc.x,s.fov.y-dc.y);
+    var nasal=s.fov.x<dc.x?0:Math.PI, temp=nasal===0?Math.PI:0;
+    var dirs={I:Math.PI/2,S:-Math.PI/2,N:nasal,T:temp}, rim={};
+    Object.keys(dirs).forEach(function(k){var mn=1e9;
+      for(var d=-20;d<=20;d+=2){var a=dirs[k]+d*Math.PI/180,r1=rayDist(dp,dc,a),r2=rayDist(cp,dc,a);
+        if(r1===null)continue;var w=r1-(r2===null?0:r2);if(w<mn)mn=w;}
+      rim[k]=Math.round(Math.max(0,mn)/diam*100)/100;});
+    return {cdv:cV/dV,cdh:cH/dH,circ:dist/diam,inf:(s.fov.y-dc.y)/diam,rim:rim,cupOut:cV>dV||cH>dH};
+  }
+  function r1(x){return Math.round(x*10+1e-9)/10;}
+  function cdState(v){var r=r1(v);
+    if(r<0.5)return {c:"ok",t:"im Normbereich",n:"Kursregel: Ein C/D-Wert bis 0,5 liegt im Normbereich."};
+    if(r===0.5)return {c:"warn",t:"Grenzbereich",n:"0,5 ist die obere Grenze des Normbereichs. Schau dir die Linien noch einmal genau an."};
+    return {c:"crit",t:"über 0,5",n:"Über der Kursregel von 0,5. Das führt zu einem regulären Termin in der Augenarztpraxis."};}
+  function sizeOf(c){return c<GROSS_UNTER?"groß":c>KLEIN_UEBER?"klein":"mittel";}
+  function isnt(m){return m.rim.I>m.rim.T&&m.rim.S>m.rim.T;}
+
+  /* ---- Ansicht ---- */
+  function setView(){var s=S();
+    if(mode==="full"||!s.disc){var W=Math.max(cur.w,cur.h)*1.04;vb={x:cur.w/2-W/2,y:cur.h/2-W/2,w:W,h:W};}
+    else{var c=centroid(s.disc);vb={x:c.x-zoomW/2,y:c.y-zoomW/2,w:zoomW,h:zoomW};}
+    applyVB();}
+  function applyVB(){svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);draw();}
+
+  function drawShape(g,sh,col,key,editable,hr,dash){
+    var d=pathD(sample(sh));
+    if(editable)g.appendChild(el("path",{d:d,"class":"hit","data-k":key,"data-h":"move"}));
+    var a={d:d,"class":"shape",stroke:col};if(dash)a["stroke-dasharray"]=dash;g.appendChild(el("path",a));
+    if(!editable)return;
+    var c=centroid(sh),hs=[["move",c.x,c.y]];
+    sh.pts.forEach(function(p,i){hs.push(["p"+i,p.x,p.y]);});
+    hs.forEach(function(h){
+      g.appendChild(el("circle",{cx:h[1],cy:h[2],r:hr*2.4,fill:"transparent","data-k":key,"data-h":h[0],style:"cursor:"+(h[0]==="move"?"move":"grab")}));
+      g.appendChild(el("circle",{cx:h[1],cy:h[2],r:h[0]==="move"?hr*0.7:hr,fill:col,"class":"h","pointer-events":"none"}));});
+  }
+  function drawFov(g,f,col,editable,hr){var L=hr*2.2;
+    g.appendChild(el("line",{x1:f.x-L,y1:f.y,x2:f.x+L,y2:f.y,stroke:col,"stroke-width":2,"vector-effect":"non-scaling-stroke","pointer-events":"none"}));
+    g.appendChild(el("line",{x1:f.x,y1:f.y-L,x2:f.x,y2:f.y+L,stroke:col,"stroke-width":2,"vector-effect":"non-scaling-stroke","pointer-events":"none"}));
+    if(editable){g.appendChild(el("circle",{cx:f.x,cy:f.y,r:hr*2.4,fill:"transparent","data-k":"fov","data-h":"move",style:"cursor:move"}));
+      g.appendChild(el("circle",{cx:f.x,cy:f.y,r:hr,fill:col,"fill-opacity":.35,stroke:col,"stroke-width":2,"vector-effect":"non-scaling-stroke","pointer-events":"none"}));}}
+
+  function draw(){
+    var s=S(),hr=vb.w/48; layer.textContent=""; solG.textContent="";
+    if(showSol&&cur.loesung){var L=cur.loesung,sc=css("--sol");
+      drawShape(solG,L.disc,sc,"",false,hr,"3 3");drawShape(solG,L.cup,sc,"",false,hr,"3 3");drawFov(solG,L.fov,sc,false,hr);}
+    if(s.disc)drawShape(layer,s.disc,css("--disc"),"disc",true,hr);
+    if(s.cup)drawShape(layer,s.cup,css("--cup"),"cup",true,hr);
+    if(s.fov)drawFov(layer,s.fov,css("--fovea"),true,hr);
+    readout();
+  }
+
+  var STEPS={disc:["Tippe zuerst auf die Mitte der Papille.","Tippe auf die Mitte der Papille"],
+             fov:["Tippe jetzt auf die Foveola, die dunkle Mitte der Makula.","Tippe auf die Foveola"],
+             done:["Zieh die Punkte: Grün auf den Papillenrand, Blau auf den Rand der Exkavation.",""]};
+  function showStep(){var s=S(),t=STEPS[s.step];
+    $("steptext").textContent=t[0];
+    $("ov").hidden=!t[1];$("ovtext").textContent=t[1];
+    var order=["disc","fov","done"],idx=order.indexOf(s.step);
+    ["c1","c2","c3"].forEach(function(id,i){$(id).className=i===idx?"on":i<idx?"done":"";});
+    $("shapebar").style.opacity=s.step==="done"?"1":".45";
+    var dn=s.disc?s.disc.pts.length:4,cn=s.cup?s.cup.pts.length:4;
+    $("d4").setAttribute("aria-pressed",dn===4?"true":"false");$("d8").setAttribute("aria-pressed",dn===8?"true":"false");
+    $("c4").setAttribute("aria-pressed",cn===4?"true":"false");$("c8").setAttribute("aria-pressed",cn===8?"true":"false");
+  }
+
+  function readout(){
+    var s=S(),m=metrics(s);showStep();
+    var pill=$("cdstate");
+    if(AUTOR)$("autorout").value=s.disc&&s.cup&&s.fov?autorCode():"Noch nicht vollständig gesetzt.";
+    if(!m){["cdv","cdh","size","infer"].forEach(function(id){$(id).textContent="–";});$("sizen").textContent="";$("cdnote").textContent="";pill.hidden=true;$("rim").textContent="";$("isnt").textContent="";$("out").value="";renderCmp(null);return;}
+    $("cdv").textContent=fmt(r1(m.cdv),1);
+    var cs=cdState(m.cdv);pill.hidden=false;pill.className="pill "+cs.c;pill.textContent=cs.t;
+    $("cdnote").textContent=m.cupOut?"Die blaue Linie ragt über die grüne hinaus. Prüfe beide Linien.":cs.n;
+    $("cdh").textContent=fmt(r1(m.cdh),1)+" geschätzt";
+    $("size").textContent=sizeOf(m.circ);
+    $("sizen").textContent="Die Papille passt "+fmt(m.circ,1)+"-mal bis zur Foveola. Unter "+fmt(GROSS_UNTER,1)+" ist sie groß, über "+fmt(KLEIN_UEBER,1)+" klein.";
+    $("infer").textContent=m.inf>=0?fmt(m.inf,1)+" Papillendurchmesser":"Foveola liegt höher als die Papillenmitte";
+    var names={I:"inferior",S:"superior",N:"nasal",T:"temporal"},mx=Math.max(m.rim.I,m.rim.S,m.rim.N,m.rim.T,0.001),h="";
+    ["I","S","N","T"].forEach(function(k){var w=m.rim[k];
+      h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+(k!=="T"&&w<=m.rim.T?" class=\"low\"":"")+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
+    $("rim").innerHTML=h;
+    $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Inferior und superior ist der Randsaum breiter als temporal.":"ISNT-Regel nicht erfüllt: Inferior oder superior ist der Randsaum nicht breiter als temporal.")+" Angaben in Papillendurchmessern.";
+    $("out").value=cur.name+": C/D vertikal "+fmt(r1(m.cdv),1)+" geschätzt ("+cs.t+"), horizontal "+fmt(r1(m.cdh),1)+"; Papille "+sizeOf(m.circ)+" ("+fmt(m.circ,1)+"-mal bis zur Foveola); Randsaum I "+fmt(m.rim.I,2)+", S "+fmt(m.rim.S,2)+", N "+fmt(m.rim.N,2)+", T "+fmt(m.rim.T,2)+" PD; Foveola "+fmt(m.inf,1)+" PD unterhalb der Papillenmitte.";
+    renderCmp(m);
+  }
+  function autorCode(){var s=S();function R(p){return {x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};}
+    var m=metrics(s);
+    return "Musterlösung für: "+cur.name+" ("+cur.w+" × "+cur.h+" px)\nC/D vertikal "+fmt(r1(m.cdv),1)+", Papille "+sizeOf(m.circ)+", ISNT "+(isnt(m)?"erfüllt":"nicht erfüllt")+"\n"+
+      JSON.stringify({w:cur.w,h:cur.h,disc:{pts:s.disc.pts.map(R)},cup:{pts:s.cup.pts.map(R)},fov:R(s.fov)});}
+
+  function renderCmp(m){
+    var box=$("cmp"),btn=$("showsol");
+    if(!cur.loesung){btn.hidden=true;box.innerHTML="<p class=\"small\">Für eigene Fotos gibt es keine Musterlösung. Die Werte oben zeigen deine eigene Schätzung.</p>";return;}
+    btn.hidden=false;btn.textContent=showSol?"Musterlösung ausblenden":"Musterlösung zeigen";
+    if(!showSol){box.innerHTML=m?"":"<p class=\"small\">Die Musterlösung kannst du einblenden, sobald deine Linien liegen.</p>";btn.disabled=!m;return;}
+    btn.disabled=false;
+    var L=metrics(cur.loesung),mine=m?r1(m.cdv):null,sol=r1(L.cdv),h="";
+    h+="<p><span class=\"key\" style=\"border-color:var(--sol);background:var(--muted)\"></span>Weiß gestrichelt: Musterlösung"+(cur.test?" (Platzhalter)":"")+"</p>";
+    h+="<table><tr><td></td><td class=\"small\" style=\"text-align:right\">du</td><td class=\"small\" style=\"text-align:right\">Lösung</td></tr>";
+    h+="<tr><td>C/D vertikal</td><td style=\"text-align:right\">"+(m?fmt(mine,1):"–")+"</td><td style=\"text-align:right\">"+fmt(sol,1)+"</td></tr>";
+    h+="<tr><td>Papillengröße</td><td style=\"text-align:right\">"+(m?sizeOf(m.circ):"–")+"</td><td style=\"text-align:right\">"+sizeOf(L.circ)+"</td></tr>";
+    h+="<tr><td>ISNT-Regel</td><td style=\"text-align:right\">"+(m?(isnt(m)?"erfüllt":"nicht erfüllt"):"–")+"</td><td style=\"text-align:right\">"+(isnt(L)?"erfüllt":"nicht erfüllt")+"</td></tr></table>";
+    if(m){var d=Math.round(Math.abs(mine-sol)*10);
+      h+="<p>"+(d===0?"Dein C/D-Wert stimmt mit der Musterlösung überein.":d===1?"Du liegst eine Stufe neben der Musterlösung. Das passiert auch Geübten oft.":"Du liegst "+d+" Stufen neben der Musterlösung. Vergleiche, wo deine blaue Linie von der weißen abweicht, und achte auf die Stellen, an denen die kleinen Gefäße abbiegen.")+"</p>";}
+    box.innerHTML=h;
+  }
+
+  /* ---- Bedienung: Ziehen, Tippen, Zwei-Finger-Zoom ---- */
+  function pt(ev){var p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+  var ptrs={},drag=null;
+  function npt(){return Object.keys(ptrs).length;}
+  svg.addEventListener("pointerdown",function(ev){
+    ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};try{svg.setPointerCapture(ev.pointerId);}catch(e){}
+    ev.preventDefault();
+    if(npt()===2){var a=Object.keys(ptrs).map(function(k){return ptrs[k];});drag={pinch:true,d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),vb0:clone(vb)};return;}
+    var t=ev.target,k=t.getAttribute&&t.getAttribute("data-k"),h=t.getAttribute&&t.getAttribute("data-h"),p=pt(ev),s=S();
+    if(k&&(s.step==="done"||k==="fov")){var o=k==="fov"?s.fov:s[k];drag={k:k,h:h,p0:p,o0:clone(o)};}
+    else drag={pan:true,c0:{x:ev.clientX,y:ev.clientY},vb0:clone(vb),moved:false};
+  });
+  svg.addEventListener("pointermove",function(ev){
+    if(!ptrs[ev.pointerId]||!drag)return;ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+    if(drag.pinch){if(npt()<2)return;var a=Object.keys(ptrs).map(function(k){return ptrs[k];}),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      var f=Math.min(4,Math.max(0.25,drag.d0/Math.max(d,1))),cx=drag.vb0.x+drag.vb0.w/2,cy=drag.vb0.y+drag.vb0.h/2;
+      vb={w:drag.vb0.w*f,h:drag.vb0.h*f,x:0,y:0};vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;if(mode==="disc")zoomW=vb.w;applyVB();return;}
+    if(drag.pan){var dx=ev.clientX-drag.c0.x,dy=ev.clientY-drag.c0.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(!drag.moved)return;
+      var r=svg.getBoundingClientRect(),sc=vb.w/r.width;vb.x=drag.vb0.x-dx*sc;vb.y=drag.vb0.y-dy*sc;applyVB();return;}
+    var p=pt(ev),dx2=p.x-drag.p0.x,dy2=p.y-drag.p0.y,s=S(),o=drag.o0;
+    if(drag.k==="fov"){s.fov.x=o.x+dx2;s.fov.y=o.y+dy2;}
+    else{var c=s[drag.k];
+      if(drag.h==="move")c.pts=o.pts.map(function(q){return {x:q.x+dx2,y:q.y+dy2};});
+      else{var i=+drag.h.slice(1);c.pts[i]={x:o.pts[i].x+dx2,y:o.pts[i].y+dy2};}}
+    draw();
+  });
+  function end(ev){
+    var wasTap=drag&&drag.pan&&!drag.moved&&npt()===1;
+    delete ptrs[ev.pointerId];
+    if(wasTap&&ev.type==="pointerup")tap(pt(ev));
+    if(drag&&!drag.pan&&!drag.pinch)save();
+    if(npt()===0)drag=null;else if(drag&&drag.pinch)drag=null;
+  }
+  svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+
+  function tap(p){var s=S();
+    if(s.step==="disc"){var r=Math.max(cur.w,cur.h)/20;s.disc=Q(p.x,p.y,r,r*1.05);s.cup=Q(p.x,p.y,r*0.45,r*0.45);s.step="fov";save();draw();return;}
+    if(s.step==="fov"){s.fov={x:p.x,y:p.y};s.step="done";save();mode="disc";press(["v-disc","v-full"],"v-disc");setView();return;}
+  }
+
+  /* ---- Knöpfe ---- */
+  function press(ids,on){ids.forEach(function(id){$(id).setAttribute("aria-pressed",id===on?"true":"false");});}
+  function setImage(im){cur=im;showSol=false;img.setAttribute("href",im.src);img.setAttribute("width",im.w);img.setAttribute("height",im.h);
+    $("testnote").hidden=!cur.test;
+    mode=S().step==="done"?"disc":"full";press(["v-disc","v-full"],mode==="disc"?"v-disc":"v-full");setView();}
+  function fillPick(){var sel=$("pick");sel.innerHTML="";IMGS.forEach(function(im){var o=document.createElement("option");o.value=im.id;o.textContent=im.name;sel.appendChild(o);});sel.value=cur.id;}
+  $("pick").onchange=function(){var v=this.value;setImage(IMGS.filter(function(x){return x.id===v;})[0]);};
+  $("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;this.value="";var fr=new FileReader(),nm=f.name;
+    fr.onerror=function(){$("steptext").textContent="Dieses Foto lässt sich nicht öffnen. Nimm ein JPG oder PNG.";};
+    fr.onload=function(){loadOwn(fr.result,nm);};fr.readAsDataURL(f);};
+  function loadOwn(url,fname){var im=new Image();
+    im.onload=function(){var n=IMGS.filter(function(x){return x.local;}).length+1;
+      var rec={id:"own"+Date.now(),name:AUTOR?fname:"Eigenes Foto "+n,src:url,w:im.naturalWidth,h:im.naturalHeight,local:true,loesung:null};
+      IMGS.push(rec);st[rec.id]=fresh();cur=rec;fillPick();setImage(rec);};
+    im.onerror=function(){$("steptext").textContent="Dieses Foto lässt sich nicht öffnen. Nimm ein JPG oder PNG.";};
+    im.src=url;}
+  function count(key,n){var s=S();if(s.step!=="done"||!s[key])return;setCount(s[key],n);save();draw();}
+  $("d4").onclick=function(){count("disc",4);};$("d8").onclick=function(){count("disc",8);};
+  $("c4").onclick=function(){count("cup",4);};$("c8").onclick=function(){count("cup",8);};
+  function setFilter(f,id){if(f)img.setAttribute("filter","url(#"+f+")");else img.removeAttribute("filter");press(["f-none","f-con","f-green"],id);}
+  $("f-none").onclick=function(){setFilter(null,"f-none");};
+  $("f-con").onclick=function(){setFilter("con","f-con");};
+  $("f-green").onclick=function(){setFilter("green","f-green");};
+  $("v-disc").onclick=function(){mode="disc";press(["v-disc","v-full"],"v-disc");setView();};
+  $("v-full").onclick=function(){mode="full";press(["v-disc","v-full"],"v-full");setView();};
+  function zoom(f){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;if(mode==="disc")zoomW=vb.w;applyVB();}
+  $("zin").onclick=function(){zoom(0.75);};
+  $("zout").onclick=function(){zoom(1/0.75);};
+  $("showsol").onclick=function(){showSol=!showSol;draw();};
+  $("reset").onclick=function(){st[cur.id]=fresh();showSol=false;save();mode="full";press(["v-disc","v-full"],"v-full");setView();};
+  function copyFrom(tid,nid){var t=$(tid),note=$(nid);
+    function fallback(){t.focus();t.select();note.textContent="Text ist markiert. Kopiere ihn mit deinem Gerät.";}
+    try{navigator.clipboard.writeText(t.value).then(function(){note.textContent="Kopiert.";},fallback);}catch(e){fallback();}}
+  $("copy").onclick=function(){copyFrom("out","note");};
+  $("autorcopy").onclick=function(){copyFrom("autorout","autornote");};
+  $("autor").hidden=!AUTOR;
+  if(window.matchMedia){try{window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);}catch(e){}}
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  fillPick();setImage(cur);
+})();
+</script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);addEventListener("resize",s);s();})();</script>
+</body>
+</html>

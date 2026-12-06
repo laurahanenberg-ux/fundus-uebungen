@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Suchbild</title>
+<style>
+/* Gemeinsames Aussehen aller Kursübungen: weiß, Schieferblau wie die Kursgrafiken, immer hell. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff; --ok:#4F7A55; --hint:#9A6B14;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45}
+body{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.3rem;margin:0}
+h2{font-size:1.02rem;margin:0}
+.intro{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.btn{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:36px;padding:5px 10px;font-size:.88rem}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select,textarea,input[type=text]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--fg);max-width:100%}
+input[type=text]{width:100%}
+textarea{width:100%;min-height:70px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);color:var(--fg);padding:9px 12px;font:inherit;cursor:pointer;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+.testnote{font-size:.88rem;border:1px dashed var(--hint);border-radius:8px;padding:8px 10px;margin:0}
+.small{font-size:.85rem;color:var(--muted)}
+.upload{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.left{display:grid;gap:8px;min-width:0}
+.stage{background:#000;border-radius:10px;overflow:hidden}
+#svg{display:block;width:100%;aspect-ratio:1/1;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.task{background:var(--accent);color:var(--onaccent);border-radius:10px;padding:10px 12px}
+.task b{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:14px;min-width:0;align-content:start}
+.fb{border-left:5px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;margin:0}
+.fb.ok{border-left-color:var(--ok)} .fb.hint{border-left-color:var(--hint)}
+.spot{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.spot.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.spothead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#FFD23F;color:#2B2F33;font-weight:700;flex:none}
+.num.sol{background:var(--bg);color:var(--fg);border:2px dashed var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.92rem;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:40px;text-align:left}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--onaccent)}
+.chip.sol{box-shadow:0 0 0 3px var(--ok)}
+.flabel{font-weight:600;font-size:.92rem}
+.res{font-size:.9rem;margin:0}
+.res.same{color:var(--ok);font-weight:600}
+.res.diff{color:var(--hint);font-weight:600}
+.solbox{background:var(--bg);border-left:4px solid var(--ok);border-radius:6px;padding:8px 10px;display:grid;gap:4px}
+.solbox p{margin:0}
+.autor{border:2px dashed var(--accent);border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--bg)}
+.autor p{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Suchbild</h1>
+    <p class="intro">Schau dir das Bild genau an. Markiere jede Stelle, die dir auffällt, und schreib dazu, was du vermutest. Ordne sie ein und triff am Ende deine Screeningentscheidung. Danach löst du auf.</p>
+  </header>
+  <div class="bar" id="pickbar" hidden><label for="pick" class="small">Beispiel</label><select id="pick"></select></div>
+  <p class="testnote" id="testnote" hidden><b>Testfassung:</b> Bild und Musterlösung sind Platzhalter und fachlich nicht geprüft. Sie zeigen nur, wie die Übung funktioniert.</p>
+
+  <div class="main">
+    <div class="left">
+      <div class="task" id="task"></div>
+      <div class="stage">
+        <svg id="svg" viewBox="0 0 100 100" aria-label="Fundusbild">
+          <defs>
+            <filter id="rotfrei" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-0.15"/><feFuncG type="linear" slope="1.6" intercept="-0.15"/><feFuncB type="linear" slope="1.6" intercept="-0.15"/></feComponentTransfer></filter>
+            <filter id="rotkanal" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
+          </defs>
+          <image id="img" x="0" y="0" width="100" height="100" href=""/>
+          <g id="solG"></g>
+          <g id="markG"></g>
+        </svg>
+      </div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Filter">
+          <button id="f-farbe" aria-pressed="true">Farbe</button><button id="f-rotfrei" aria-pressed="false">Rotfrei</button><button id="f-rotkanal" aria-pressed="false">Rotkanal</button>
+        </div>
+        <button class="btn" id="zin" aria-label="Vergrößern">+</button>
+        <button class="btn" id="zout" aria-label="Verkleinern">−</button>
+        <button class="btn" id="zall">Ganzes Bild</button>
+      </div>
+      <p class="small" id="help">Tippen setzt eine Markierung. Ziehen verschiebt das Bild, mit zwei Fingern zoomst du.</p>
+      <p class="small" id="credit"></p>
+    </div>
+
+    <div class="panel">
+      <div class="autor" id="autor" hidden>
+        <p><b>Musterlösung festlegen</b></p>
+        <p class="small">Tippe auf jede Stelle, die zur Lösung gehört. Ein Kreis erscheint. Zieh ihn an die richtige Stelle, stell die Größe ein, ordne die Stelle ein und schreib Name und Erklärung dazu. Wähle unten die Screeningentscheidung. Kopiere dann den Text und schick ihn Claude im Chat, zusammen mit dem Bild.</p>
+        <span class="btn upload">Eigenes Foto laden<input type="file" id="file" accept="image/*" aria-label="Foto für die Musterlösung laden"></span>
+        <label for="ainfo" class="small">Angaben zur Person über dem Bild, z. B. Alter und Symptome</label>
+        <input type="text" id="ainfo">
+        <div id="autorfields"></div>
+        <textarea id="autorout" readonly aria-label="Musterlösung als Text"></textarea>
+        <div class="bar"><button class="btn primary" id="autorcopy">Musterlösung kopieren</button><span class="small" id="autornote" aria-live="polite"></span></div>
+      </div>
+      <p class="fb" id="fb" aria-live="polite"></p>
+      <div id="spots"></div>
+      <div id="decision"></div>
+      <div class="bar" id="actions">
+        <button class="btn primary" id="solve" disabled>Auflösen</button>
+        <button class="btn" id="again" hidden>Noch einmal</button>
+      </div>
+      <div id="result"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ================= Inhalte =================
+     Jedes Suchbild ist ein Eintrag. Aufruf: index.html?u=<id>. Mit #autor öffnet sich „Musterlösung festlegen“.
+     loesung: Stellen als Kreise in Bildpixeln {x,y,r,kategorie,name,text}
+     entscheidung: {dringlichkeit,wohin,text} */
+  var BILDER=[
+    {id:"test",titel:"Suchbild",test:true,
+     bild:"bilder/fundus_cc0_left.jpg",w:1411,h:1411,
+     credit:"Testbild: Mikael Häggström, Wikimedia Commons, gemeinfrei (CC0).",
+     info:"Platzhalter: Mann, 25 Jahre, keine Symptome.",
+     loesung:[{x:300,y:665,r:70,kategorie:"Im Normbereich",name:"Platzhalter: Pigment am Papillenrand",text:"Platzhalter: Hier steht später deine Erklärung zu dieser Stelle."}],
+     entscheidung:{dringlichkeit:"nichts weiter",wohin:"",text:"Platzhalter: Hier steht später deine Begründung."}}
+  ];
+  /* Einordnung und Screeningentscheidung wie im Dokumentationsbogen. Die Adressen hängen an der neuen Verweisregel und werden danach angepasst. */
+  var KATEGORIEN=["Im Normbereich","Normvariante","Auffälliger Befund"];
+  var DRINGLICHKEIT=["nichts weiter","regulärer Termin","innerhalb weniger Tage","noch am selben Tag"];
+  var WOHIN=["Augenarztpraxis","Hausarztpraxis","Hausarzt- und Augenarztpraxis","Notaufnahme einer Klinik"];
+  var LETTERS="ABCDEFGHIJ";
+
+  var AUTOR=/autor/.test(location.hash);
+  var params=new URLSearchParams(location.search),want=params.get("u")||location.hash.replace(/^#/,"").replace(/-?autor$/,"");
+  var U=BILDER.filter(function(x){return x.id===want;})[0]||BILDER[0];
+  function $(id){return document.getElementById(id);}
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+  function h(tag,attrs,text){var e=document.createElement(tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  var svg=$("svg"),img=$("img"),solG=$("solG"),markG=$("markG");
+  var vb={x:0,y:0,w:100,h:100};
+  var S;   // Zustand: marks [{x,y,kat,text}], sel, dring, wohin, shown
+
+  if(!params.get("u")&&BILDER.length>1){$("pickbar").hidden=false;
+    BILDER.forEach(function(x){$("pick").appendChild(h("option",{value:x.id},x.titel+(x.test?" (Test)":"")));});
+    $("pick").value=U.id;$("pick").onchange=function(){var v=this.value;U=BILDER.filter(function(x){return x.id===v;})[0];load();};}
+
+  /* ---- Ansicht ---- */
+  function applyVB(){svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);draw();}
+  function fitAll(){var W=Math.max(U.w,U.h);vb={x:U.w/2-W/2,y:U.h/2-W/2,w:W,h:W};applyVB();}
+  function zoom(f){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;applyVB();}
+  $("zin").onclick=function(){zoom(.7);};$("zout").onclick=function(){zoom(1/.7);};$("zall").onclick=fitAll;
+  function setFilter(f){img[f?"setAttribute":"removeAttribute"]("filter","url(#"+f+")");
+    [["f-farbe",null],["f-rotfrei","rotfrei"],["f-rotkanal","rotkanal"]].forEach(function(p){$(p[0]).setAttribute("aria-pressed",p[1]===f?"true":"false");});}
+  $("f-farbe").onclick=function(){setFilter(null);};$("f-rotfrei").onclick=function(){setFilter("rotfrei");};$("f-rotkanal").onclick=function(){setFilter("rotkanal");};
+
+  function pt(ev){var p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+  var ptrs={},drag=null;
+  svg.addEventListener("pointerdown",function(ev){
+    ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};try{svg.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();
+    var keys=Object.keys(ptrs);
+    if(keys.length===2){var a=keys.map(function(k){return ptrs[k];});drag={pinch:true,d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),vb0:clone(vb)};return;}
+    var it=ev.target.getAttribute&&ev.target.getAttribute("data-item");
+    if(it!=null&&!S.shown){drag={item:+it,p0:pt(ev),moved:false};return;}
+    drag={pan:true,c0:{x:ev.clientX,y:ev.clientY},vb0:clone(vb),moved:false};
+  });
+  svg.addEventListener("pointermove",function(ev){
+    if(!ptrs[ev.pointerId]||!drag)return;ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+    if(drag.pinch){var a=Object.keys(ptrs).map(function(k){return ptrs[k];});if(a.length<2)return;
+      var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),f=Math.min(4,Math.max(.25,drag.d0/Math.max(d,1))),cx=drag.vb0.x+drag.vb0.w/2,cy=drag.vb0.y+drag.vb0.h/2;
+      vb={w:drag.vb0.w*f,h:drag.vb0.h*f,x:0,y:0};vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;applyVB();return;}
+    if(drag.item!=null){var p=pt(ev);if(!drag.moved&&Math.hypot(p.x-drag.p0.x,p.y-drag.p0.y)<vb.w/100)return;drag.moved=true;
+      var list=AUTOR?U.loesung:S.marks,o=list[drag.item];o.x=Math.round(p.x);o.y=Math.round(p.y);S.sel=drag.item;draw();if(AUTOR)autorOut();return;}
+    var dx=ev.clientX-drag.c0.x,dy=ev.clientY-drag.c0.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(!drag.moved)return;
+    var r=svg.getBoundingClientRect(),sc=vb.w/r.width;vb.x=drag.vb0.x-dx*sc;vb.y=drag.vb0.y-dy*sc;applyVB();
+  });
+  function end(ev){var d=drag,one=Object.keys(ptrs).length===1;delete ptrs[ev.pointerId];
+    if(d&&!d.pinch&&one&&ev.type==="pointerup"){
+      if(d.item!=null){S.sel=d.item;render();}
+      else if(!d.moved)tap(pt(ev));}
+    if(Object.keys(ptrs).length===0||(d&&d.pinch))drag=null;}
+  svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+
+  function tap(p){
+    if(S.shown)return;
+    if(AUTOR){U.loesung.push({x:Math.round(p.x),y:Math.round(p.y),r:Math.round(Math.max(U.w,U.h)/14),kategorie:"",name:"",text:""});S.sel=U.loesung.length-1;render();return;}
+    if(S.marks.length>=8){setFb("hint","Du hast schon 8 Stellen markiert. Entferne eine, bevor du eine neue setzt.");return;}
+    S.marks.push({x:p.x,y:p.y,kat:"",text:""});S.sel=S.marks.length-1;render();
+    var t=$("txt"+S.sel);if(t&&matchMedia("(min-width:820px)").matches)t.focus();}
+
+  /* ---- Zeichnen ---- */
+  function draw(){var hr=vb.w/60;solG.textContent="";markG.textContent="";
+    if(AUTOR||S.shown)U.loesung.forEach(function(L,i){
+      var a={cx:L.x,cy:L.y,r:L.r,fill:AUTOR?"rgba(255,255,255,.08)":"none",stroke:"#fff","stroke-width":AUTOR&&i===S.sel?4:2.5,"stroke-dasharray":"6 4","vector-effect":"non-scaling-stroke"};
+      if(AUTOR){a["data-item"]=i;a.style="cursor:move";}
+      el("circle",a,solG);
+      if(AUTOR)el("circle",{cx:L.x,cy:L.y,r:reach(L),fill:"none",stroke:"rgba(255,255,255,.55)","stroke-width":1.5,"stroke-dasharray":"2 6","vector-effect":"non-scaling-stroke","pointer-events":"none"},solG);
+      var t=el("text",{x:L.x+L.r*.72,y:L.y-L.r*.72,"font-size":hr*2.2,"font-weight":"700",fill:"#fff",stroke:"#000","stroke-width":hr*.25,"paint-order":"stroke","pointer-events":"none"},solG);t.textContent=LETTERS[i];});
+    if(!AUTOR)S.marks.forEach(function(m,i){var sel=i===S.sel&&!S.shown;
+      el("circle",{cx:m.x,cy:m.y,r:hr*1.5,fill:"rgba(0,0,0,.01)",stroke:"#000","stroke-width":6,"vector-effect":"non-scaling-stroke","data-item":i,style:"cursor:grab"},markG);
+      el("circle",{cx:m.x,cy:m.y,r:hr*1.5,fill:"none",stroke:"#FFD23F","stroke-width":sel?4:3,"vector-effect":"non-scaling-stroke","pointer-events":"none"},markG);
+      var t=el("text",{x:m.x,y:m.y+hr*.75,"font-size":hr*2,"font-weight":"700","text-anchor":"middle",fill:"#FFD23F",stroke:"#000","stroke-width":hr*.3,"paint-order":"stroke","pointer-events":"none"},markG);t.textContent=String(i+1);});
+  }
+
+  /* ---- Bausteine ---- */
+  function chips(label,opts,val,on,solVal){var box=h("div",{"class":"chips",role:"group","aria-label":label});
+    opts.forEach(function(o){var c=h("button",{"class":"chip",type:"button","aria-pressed":val===o?"true":"false"},o);
+      if(solVal!=null&&solVal===o)c.classList.add("sol");
+      if(on)c.onclick=function(){on(val===o?"":o);};else c.disabled=true;box.appendChild(c);});return box;}
+  function setFb(cls,t){var f=$("fb");f.className="fb"+(cls?" "+cls:"");f.textContent=t;f.hidden=!t;}
+
+  /* ---- Bedienfeld ---- */
+  function render(){draw();
+    if(AUTOR){autorFields();autorOut();return;}
+    var box=$("spots");box.innerHTML="";
+    if(!S.marks.length&&!S.shown)box.appendChild(h("p",{"class":"small",style:"margin:0"},"Noch keine Stelle markiert. Tippe im Bild auf eine Stelle, die dir auffällt. Liegt das Bild im Normbereich, triffst du gleich unten deine Entscheidung."));
+    S.marks.forEach(function(m,i){
+      var c=h("div",{"class":"spot"+(i===S.sel&&!S.shown?" sel":"")});
+      var head=h("div",{"class":"spothead"}),left=h("div",{"class":"bar"});left.appendChild(h("span",{"class":"num"},String(i+1)));left.appendChild(h("b",{},"Deine Stelle "+(i+1)));head.appendChild(left);
+      if(!S.shown){var del=h("button",{"class":"btn small",type:"button"},"Entfernen");del.onclick=function(){S.marks.splice(i,1);S.sel=Math.max(0,S.sel-1);render();};head.appendChild(del);}
+      c.appendChild(head);
+      var lt=h("label",{"for":"txt"+i,"class":"flabel"},"Was vermutest du?");var t=h("input",{type:"text",id:"txt"+i});t.value=m.text;t.disabled=S.shown;
+      t.oninput=function(){m.text=t.value;};t.onfocus=function(){if(S.sel!==i){S.sel=i;draw();[].forEach.call(box.children,function(x,j){x.classList.toggle("sel",j===i);});}};
+      c.appendChild(lt);c.appendChild(t);
+      c.appendChild(h("div",{"class":"flabel"},"Einordnung"));
+      c.appendChild(chips("Einordnung Stelle "+(i+1),KATEGORIEN,m.kat,S.shown?null:function(v){m.kat=v;render();}));
+      if(S.shown)c.appendChild(matchInfo(m));
+      box.appendChild(c);});
+    renderDecision();
+    $("solve").disabled=!S.dring;$("solve").hidden=S.shown;$("again").hidden=!S.shown;
+    if(!S.shown)setFb("",S.dring?"":"Wenn du fertig bist, triff deine Screeningentscheidung. Danach kannst du auflösen.");
+  }
+  function renderDecision(){var d=$("decision");d.innerHTML="";
+    var box=h("div",{"class":"spot"});box.appendChild(h("h2",{},"Deine Screeningentscheidung"));
+    var E=U.entscheidung||{};
+    box.appendChild(h("div",{"class":"flabel"},"Wie dringend?"));
+    box.appendChild(chips("Wie dringend",DRINGLICHKEIT,S.dring,S.shown?null:function(v){S.dring=v;if(v==="nichts weiter")S.wohin="";render();},S.shown?E.dringlichkeit:null));
+    if(S.dring&&S.dring!=="nichts weiter"||S.shown&&E.wohin){box.appendChild(h("div",{"class":"flabel"},"Wohin?"));
+      box.appendChild(chips("Wohin",WOHIN,S.wohin,S.shown?null:function(v){S.wohin=v;render();},S.shown?E.wohin:null));}
+    if(S.shown){var same=S.dring===E.dringlichkeit&&(S.wohin||"")===(E.wohin||"");
+      box.appendChild(h("p",{"class":"res "+(same?"same":"diff")},same?"Wie in der Musterlösung.":"Musterlösung: "+E.dringlichkeit+(E.wohin?", "+E.wohin:"")+". Sie ist grün umrandet."));
+      if(E.text){var sb=h("div",{"class":"solbox"});sb.appendChild(h("p",{},E.text));box.appendChild(sb);}}
+    d.appendChild(box);}
+
+  /* ---- Auflösen ---- */
+  /* Großzügig: Ein Treffer zählt auch etwas außerhalb des Kreises, mindestens 1/25 der Bildbreite dazu. */
+  function reach(L){return L.r+Math.max(L.r*.6,Math.max(U.w,U.h)/25);}
+  function hitOf(m){var best=-1,bd=1e9;U.loesung.forEach(function(L,i){var d=Math.hypot(m.x-L.x,m.y-L.y)/reach(L);if(d<=1&&d<bd){bd=d;best=i;}});return best;}
+  function matchInfo(m){var i=hitOf(m),b=h("div",{"class":"solbox"});
+    if(i<0){b.appendChild(h("p",{"class":"res diff"},"Diese Stelle gehört nicht zur Musterlösung."));return b;}
+    var L=U.loesung[i];
+    b.appendChild(h("p",{},"Musterlösung, Stelle "+LETTERS[i]+": "+L.name));
+    b.appendChild(h("p",{"class":"res "+(m.kat===L.kategorie?"same":"diff")},m.kat===L.kategorie?"Einordnung wie in der Musterlösung: "+L.kategorie+".":"Einordnung laut Musterlösung: "+L.kategorie+"."));
+    if(L.text)b.appendChild(h("p",{},L.text));
+    return b;}
+  function solve(){S.shown=true;S.sel=-1;
+    var found={};S.marks.forEach(function(m){var i=hitOf(m);if(i>=0)found[i]=1;});
+    var N=U.loesung.length,nf=Object.keys(found).length;
+    var t=N===0?"Auf diesem Bild gibt es keine Stelle, die markiert werden musste.":N===1?(nf?"Du hast die Stelle gefunden.":"Die Stelle hast du nicht markiert. Sie ist jetzt im Bild eingekreist."):"Du hast "+nf+" von "+N+" Stellen gefunden.";
+    render();setFb(nf===N?"ok":"hint",t);
+    var res=$("result");res.innerHTML="";
+    U.loesung.forEach(function(L,i){if(found[i])return;
+      var c=h("div",{"class":"spot"}),head=h("div",{"class":"bar"});head.appendChild(h("span",{"class":"num sol"},LETTERS[i]));head.appendChild(h("b",{},"Nicht markiert: "+L.name));c.appendChild(head);
+      c.appendChild(h("p",{"class":"res",style:"margin:0"},"Einordnung: "+L.kategorie+"."));if(L.text)c.appendChild(h("p",{style:"margin:0"},L.text));res.appendChild(c);});
+    fitAll();}
+  $("solve").onclick=solve;
+  $("again").onclick=function(){reset();render();$("result").innerHTML="";};
+
+  /* ---- Autor ---- */
+  function autorFields(){var f=$("autorfields");f.innerHTML="";
+    U.loesung.forEach(function(L,i){var c=h("div",{"class":"spot"+(i===S.sel?" sel":"")});
+      var head=h("div",{"class":"spothead"}),l=h("div",{"class":"bar"});l.appendChild(h("span",{"class":"num sol"},LETTERS[i]));l.appendChild(h("b",{},"Stelle "+LETTERS[i]));head.appendChild(l);
+      var del=h("button",{"class":"btn small",type:"button"},"Löschen");del.onclick=function(){U.loesung.splice(i,1);S.sel=-1;render();};head.appendChild(del);c.appendChild(head);
+      var rl=h("label",{"for":"ar"+i,"class":"small"},"Größe des Kreises");var r=h("input",{type:"range",id:"ar"+i,min:"10",max:String(Math.round(Math.max(U.w,U.h)/3)),value:String(L.r)});r.style.width="100%";
+      r.oninput=function(){L.r=+r.value;S.sel=i;draw();autorOut();};
+      var nl=h("label",{"for":"an"+i,"class":"small"},"Name");var n=h("input",{type:"text",id:"an"+i});n.value=L.name||"";n.oninput=function(){L.name=n.value;autorOut();};
+      var tl=h("label",{"for":"at"+i,"class":"small"},"Erklärung");var t=h("textarea",{id:"at"+i});t.value=L.text||"";t.oninput=function(){L.text=t.value;autorOut();};
+      [rl,r,nl,n,h("div",{"class":"small"},"Einordnung"),chips("Einordnung",KATEGORIEN,L.kategorie,function(v){L.kategorie=v;render();}),tl,t].forEach(function(x){c.appendChild(x);});
+      f.appendChild(c);});
+    var E=U.entscheidung=U.entscheidung||{dringlichkeit:"",wohin:"",text:""};
+    var d=h("div",{"class":"spot"});d.appendChild(h("b",{},"Screeningentscheidung"));
+    d.appendChild(chips("Wie dringend",DRINGLICHKEIT,E.dringlichkeit,function(v){E.dringlichkeit=v;if(v==="nichts weiter")E.wohin="";render();}));
+    d.appendChild(chips("Wohin",WOHIN,E.wohin,function(v){E.wohin=v;render();}));
+    var el2=h("label",{"for":"ae","class":"small"},"Begründung");var et=h("textarea",{id:"ae"});et.value=E.text||"";et.oninput=function(){E.text=et.value;autorOut();};
+    d.appendChild(el2);d.appendChild(et);f.appendChild(d);}
+  function autorOut(){var o={id:U.id,bild:U.datei||U.bild.slice(0,80),w:U.w,h:U.h,info:U.info,loesung:U.loesung,entscheidung:U.entscheidung};
+    $("autorout").value="Musterlösung für: "+(U.datei||U.titel)+" ("+U.w+" × "+U.h+" px)\n"+JSON.stringify(o);}
+  $("ainfo").oninput=function(){U.info=this.value;setTask();autorOut();};
+  function copyFrom(t,note){function fb(){t.focus();t.select();note.textContent="Text ist markiert. Kopiere ihn mit deinem Gerät.";}
+    try{navigator.clipboard.writeText(t.value).then(function(){note.textContent="Kopiert.";},fb);}catch(e){fb();}}
+  $("autorcopy").onclick=function(){copyFrom($("autorout"),$("autornote"));};
+  $("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;this.value="";var fr=new FileReader(),nm=f.name;
+    fr.onload=function(){var im=new Image();im.onload=function(){U.bild=fr.result;U.w=im.naturalWidth;U.h=im.naturalHeight;U.datei=nm;U.credit="";U.loesung=[];U.entscheidung={dringlichkeit:"",wohin:"",text:""};load();};im.src=fr.result;};fr.readAsDataURL(f);};
+
+  /* ---- Start ---- */
+  function setTask(){var t=$("task");t.innerHTML="";t.appendChild(h("b",{},"Was fällt dir auf?"));if(U.info)t.appendChild(h("span",{},U.info));}
+  function reset(){S={marks:[],sel:-1,dring:"",wohin:"",shown:false};}
+  function load(){reset();
+    $("title").textContent=U.titel;document.title=U.titel;
+    $("testnote").hidden=!U.test;$("credit").textContent=U.credit||"";
+    img.setAttribute("href",U.bild);img.setAttribute("width",U.w);img.setAttribute("height",U.h);
+    $("autor").hidden=!AUTOR;$("ainfo").value=U.info||"";
+    ["spots","decision","actions","fb","result"].forEach(function(id){$(id).hidden=AUTOR;});
+    setTask();$("result").innerHTML="";render();fitAll();}
+  load();
+})();
+</script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);addEventListener("resize",s);s();})();</script>
+</body>
+</html>

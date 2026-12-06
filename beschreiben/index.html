@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fundusbild beschreiben</title>
+<style>
+/* Gemeinsames Aussehen aller Kursübungen: weiß, Schieferblau wie die Kursgrafiken, immer hell. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff; --ok:#4F7A55; --hint:#9A6B14; --mark:#FFD23F;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45}
+body{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.3rem;margin:0}
+.intro{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.btn{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select,textarea,input[type=text]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--fg);max-width:100%}
+textarea{width:100%;min-height:80px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--bg);color:var(--fg);padding:9px 12px;font:inherit;cursor:pointer;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+.testnote{font-size:.88rem;border:1px dashed var(--hint);border-radius:8px;padding:8px 10px;margin:0}
+.small{font-size:.85rem;color:var(--muted)}
+.upload{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Bild */
+.main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.left{display:grid;gap:8px;min-width:0}
+.stage{background:#000;border-radius:10px;overflow:hidden}
+#svg{display:block;width:100%;aspect-ratio:1/1;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.task{background:var(--accent);color:var(--onaccent);border-radius:10px;padding:10px 12px;font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:12px;min-width:0;align-content:start}
+.fb{border-left:5px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;margin:0}
+.fb.ok{border-left-color:var(--ok)} .fb.hint{border-left-color:var(--hint)}
+ol.sol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+
+/* Aspekte */
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{font:inherit;font-size:.85rem;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:5px 11px;cursor:pointer;min-height:36px}
+.steps button[aria-current="step"]{border-color:var(--accent);background:var(--accent);color:var(--onaccent);font-weight:600}
+.steps .cnt{font-variant-numeric:tabular-nums;opacity:.85}
+h2{font-size:1.05rem;margin:0}
+.field{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0;padding-top:0}
+.flabel{font-weight:600;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.92rem;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:40px;text-align:left}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--onaccent)}
+.chip.sol{box-shadow:0 0 0 3px var(--ok)}
+.res{font-size:.88rem}
+.res.same{color:var(--ok);font-weight:600}
+.res.diff{color:var(--hint);font-weight:600}
+.comment{font-size:.92rem;background:var(--bg);border-left:4px solid var(--ok);padding:8px 10px;border-radius:6px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+
+/* Autor */
+.autor{border:2px dashed var(--accent);border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--bg)}
+.autor p{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <p class="intro" id="intro"></p>
+  </header>
+  <div class="bar" id="pickbar" hidden>
+    <label for="pick" class="small">Beispiel</label>
+    <select id="pick"></select>
+  </div>
+  <p class="testnote" id="testnote" hidden><b>Testfassung:</b> Bild und Musterlösung sind Platzhalter und fachlich nicht geprüft. Sie zeigen nur, wie die Übung funktioniert.</p>
+
+  <div class="main">
+    <div class="left">
+      <div class="task" id="task" hidden></div>
+      <div class="stage">
+        <svg id="svg" viewBox="0 0 100 100" aria-label="Fundusbild">
+          <defs>
+            <filter id="rotfrei" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="1.6" intercept="-0.15"/><feFuncG type="linear" slope="1.6" intercept="-0.15"/><feFuncB type="linear" slope="1.6" intercept="-0.15"/></feComponentTransfer></filter>
+            <filter id="rotkanal" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0"/></filter>
+          </defs>
+          <image id="img" x="0" y="0" width="100" height="100" href=""/>
+          <g id="solG"></g>
+          <g id="markG"></g>
+        </svg>
+      </div>
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Filter">
+          <button id="f-farbe" aria-pressed="true">Farbe</button><button id="f-rotfrei" aria-pressed="false">Rotfrei</button><button id="f-rotkanal" aria-pressed="false">Rotkanal</button>
+        </div>
+        <button class="btn" id="zin" aria-label="Vergrößern">+</button>
+        <button class="btn" id="zout" aria-label="Verkleinern">−</button>
+        <button class="btn" id="zall">Ganzes Bild</button>
+      </div>
+      <p class="small" id="help"></p>
+      <p class="small" id="credit"></p>
+    </div>
+
+    <div class="panel" id="panel">
+      <div class="autor" id="autor" hidden>
+        <p><b>Musterlösung festlegen</b></p>
+        <p class="small" id="autorhelp"></p>
+        <span class="btn upload">Eigenes Foto laden<input type="file" id="file" accept="image/*" aria-label="Foto für die Musterlösung laden"></span>
+        <div id="autorfields"></div>
+        <textarea id="autorout" readonly aria-label="Musterlösung als Text"></textarea>
+        <div class="bar"><button class="btn primary" id="autorcopy">Musterlösung kopieren</button><span class="small" id="autornote" aria-live="polite"></span></div>
+      </div>
+      <div id="body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ================= Inhalte =================
+     Jede Übung ist ein Eintrag. Aufruf: index.html?u=<id>. Mit #autor am Ende öffnet sich „Musterlösung festlegen“.
+     typ "aspekte":  Felder wie im Dokumentationsbogen ausfüllen, danach Vergleich. loesung = {feld: Antwort}, kommentar = {abschnitt: Text}. */
+  var UEBUNGEN=[
+    {id:"aspekte-test",typ:"aspekte",titel:"Fundusbild beschreiben",test:true,
+     bild:"bilder/fundus_cc0_right.jpg",w:1411,h:1411,
+     credit:"Testbild: Mikael Häggström, Wikimedia Commons, gemeinfrei (CC0).",
+     auge:"rechtes Auge",
+     loesung:{beurteilbar:"vollständig",rand:"scharf",hoehe:"auf Ebene der Netzhaut",foveolen:"sichtbar",einordnung:"im Normbereich"},
+     kommentar:{papille:"Platzhalter: Hier steht später dein Kommentar zur Papille."}}
+  ];
+
+  /* Felder aus dem Dokumentationsbogen (Beurteilung des Fundusbilds, ein Auge) */
+  var ABSCHNITTE=[
+    {id:"qualitaet",name:"Bildqualität",felder:[
+      {id:"beurteilbar",l:"Beurteilbar",o:["vollständig","teilweise","nicht"]}]},
+    {id:"ueberblick",name:"Überblick",felder:[
+      {id:"farbe",l:"Farbe und Pigmentierung",o:["hell","mittel","kräftig"]},
+      {id:"getaefelt",l:"Getäfelt",o:["ja","nein"]},
+      {id:"reflexe",l:"Reflexe",o:["sichtbar","nicht sichtbar"]},
+      {id:"untergrund",l:"Untergrund",o:["gleichmäßig","ungleichmäßig"]}]},
+    {id:"papille",name:"Papille",felder:[
+      {id:"groesse",l:"Größe",o:["klein","mittel","groß"]},
+      {id:"form",l:"Form",o:["rund","leicht hochoval","deutlich oval und schräg"]},
+      {id:"rand",l:"Rand",o:["scharf","unscharf"]},
+      {id:"hoehe",l:"Höhe",o:["auf Ebene der Netzhaut","erhaben"]},
+      {id:"randsaum",l:"Randsaum",o:["vital rosa","blass"]},
+      {id:"isnt",l:"ISNT-Regel",o:["erfüllt","nicht erfüllt"]},
+      {id:"cd",l:"C/D-Wert (vertikal)",o:["0,1","0,2","0,3","0,4","0,5","0,6","0,7","0,8","0,9","keine Exkavation sichtbar"]},
+      {id:"gefaessbaum",l:"Gefäßbaum tritt aus",o:["zentral oder leicht nasal","deutlich nasal"]},
+      {id:"peri",l:"Peripapilläre Zone",o:["unauffällig","Pigment","Sichel"]},
+      {id:"besonders",l:"Besondere Form",o:["keine","Tilted Disc","Crowded Disc"]}]},
+    {id:"gefaesse",name:"Gefäße",felder:[
+      {id:"av",l:"A/V-Verhältnis",o:["etwa 2:3","enger als 2:3"]},
+      {id:"kaliber",l:"Kaliber",o:["gleichmäßig","schwankend"]},
+      {id:"reflexstreifen",l:"Reflexstreifen",o:["schmal und mittig","breit und kräftig"]},
+      {id:"kreuzungen",l:"Kreuzungen",o:["Vene unverändert","Kreuzungszeichen"]},
+      {id:"verlauf",l:"Verlauf",o:["sanfte Bögen","gestreckt","wellig"]},
+      {id:"zilio",l:"Zilioretinale Arterie",o:["nein","ja"]}]},
+    {id:"makula",name:"Makula",felder:[
+      {id:"mfarbe",l:"Farbe",o:["in der Mitte am dunkelsten, nach außen allmählich heller","anders"]},
+      {id:"wall",l:"Wallreflex",o:["sichtbar","nicht sichtbar"]},
+      {id:"foveolen",l:"Foveolenreflex",o:["sichtbar","nicht sichtbar"]},
+      {id:"gleich",l:"Gleichmäßigkeit",o:["gleichmäßig","ungleichmäßig"]}]},
+    {id:"einordnung",name:"Einordnung",felder:[
+      {id:"einordnung",l:"Das Bild liegt",o:["im Normbereich","nicht im Normbereich"]}]}
+  ];
+
+  /* ================= Grundgerüst ================= */
+  var AUTOR=/autor/.test(location.hash);
+  var params=new URLSearchParams(location.search), want=params.get("u")||location.hash.replace(/^#/,"").replace(/-?autor$/,"");
+  var U=UEBUNGEN.filter(function(x){return x.id===want;})[0]||UEBUNGEN[0];
+  function $(id){return document.getElementById(id);}
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+  function h(tag,attrs,text){var e=document.createElement(tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  var svg=$("svg"),img=$("img"),solG=$("solG"),markG=$("markG"),body=$("body");
+  var vb={x:0,y:0,w:100,h:100};
+
+  if(!params.get("u")&&UEBUNGEN.length>1){$("pickbar").hidden=false;
+    UEBUNGEN.forEach(function(x){var o=h("option",{value:x.id},x.titel+(x.test?" (Test)":""));$("pick").appendChild(o);});
+    $("pick").value=U.id;
+    $("pick").onchange=function(){var v=this.value;U=UEBUNGEN.filter(function(x){return x.id===v;})[0];load();};}
+
+  /* ---- Ansicht: Ziehen verschiebt, zwei Finger zoomen, Tippen setzt ---- */
+  function applyVB(){svg.setAttribute("viewBox",vb.x+" "+vb.y+" "+vb.w+" "+vb.h);draw();}
+  function fitAll(){var W=Math.max(U.w,U.h);vb={x:U.w/2-W/2,y:U.h/2-W/2,w:W,h:W};applyVB();}
+  function zoom(f){var cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w*=f;vb.h*=f;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;applyVB();}
+  $("zin").onclick=function(){zoom(0.7);};$("zout").onclick=function(){zoom(1/0.7);};$("zall").onclick=fitAll;
+  function setFilter(f){img[f?"setAttribute":"removeAttribute"]("filter","url(#"+f+")");
+    [["f-farbe",null],["f-rotfrei","rotfrei"],["f-rotkanal","rotkanal"]].forEach(function(p){$(p[0]).setAttribute("aria-pressed",p[1]===f?"true":"false");});}
+  $("f-farbe").onclick=function(){setFilter(null);};$("f-rotfrei").onclick=function(){setFilter("rotfrei");};$("f-rotkanal").onclick=function(){setFilter("rotkanal");};
+
+  function pt(ev){var p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+  var ptrs={},drag=null,onTap=null,onDragItem=null;
+  svg.addEventListener("pointerdown",function(ev){
+    ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};try{svg.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();
+    var keys=Object.keys(ptrs);
+    if(keys.length===2){var a=keys.map(function(k){return ptrs[k];});drag={pinch:true,d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),vb0:clone(vb)};return;}
+    var item=ev.target.getAttribute&&ev.target.getAttribute("data-item");
+    if(item!=null&&onDragItem){drag={item:+item,p0:pt(ev),moved:false};return;}
+    drag={pan:true,c0:{x:ev.clientX,y:ev.clientY},vb0:clone(vb),moved:false};
+  });
+  svg.addEventListener("pointermove",function(ev){
+    if(!ptrs[ev.pointerId]||!drag)return;ptrs[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+    if(drag.pinch){var a=Object.keys(ptrs).map(function(k){return ptrs[k];});if(a.length<2)return;
+      var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),f=Math.min(4,Math.max(.25,drag.d0/Math.max(d,1))),cx=drag.vb0.x+drag.vb0.w/2,cy=drag.vb0.y+drag.vb0.h/2;
+      vb={w:drag.vb0.w*f,h:drag.vb0.h*f,x:0,y:0};vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;applyVB();return;}
+    if(drag.item!=null){var p=pt(ev);if(!drag.moved&&Math.hypot(p.x-drag.p0.x,p.y-drag.p0.y)<vb.w/100)return;drag.moved=true;onDragItem(drag.item,p);return;}
+    var dx=ev.clientX-drag.c0.x,dy=ev.clientY-drag.c0.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(!drag.moved)return;
+    var r=svg.getBoundingClientRect(),sc=vb.w/r.width;vb.x=drag.vb0.x-dx*sc;vb.y=drag.vb0.y-dy*sc;applyVB();
+  });
+  function end(ev){var d=drag,one=Object.keys(ptrs).length===1;delete ptrs[ev.pointerId];
+    if(d&&!d.pinch&&!d.moved&&one&&ev.type==="pointerup"&&onTap)onTap(pt(ev),d.item);
+    if(Object.keys(ptrs).length===0||(d&&d.pinch))drag=null;}
+  svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+
+  /* ---- Kopieren ---- */
+  function copyFrom(t,note){function fb(){t.focus();t.select();note.textContent="Text ist markiert. Kopiere ihn mit deinem Gerät.";}
+    try{navigator.clipboard.writeText(t.value).then(function(){note.textContent="Kopiert.";},fb);}catch(e){fb();}}
+  $("autorcopy").onclick=function(){copyFrom($("autorout"),$("autornote"));};
+  $("file").onchange=function(){var f=this.files&&this.files[0];if(!f)return;this.value="";var fr=new FileReader(),nm=f.name;
+    fr.onload=function(){var im=new Image();im.onload=function(){U.bild=fr.result;U.w=im.naturalWidth;U.h=im.naturalHeight;U.datei=nm;U.credit="";
+      U.loesung={};U.kommentar={};load();};im.src=fr.result;};fr.readAsDataURL(f);};
+
+  /* ================= Aspekte ================= */
+  var A={};
+  function aspekte(){
+    A={ans:{},step:0,shown:false};
+    $("intro").textContent="Beschreibe das Bild Abschnitt für Abschnitt wie im Dokumentationsbogen. Danach vergleichst du mit der Musterlösung.";
+    $("task").hidden=false;$("task").textContent="Fundusbild "+(U.auge||"")+": Was siehst du?";
+    $("help").textContent="Ziehen verschiebt das Bild, mit zwei Fingern zoomst du. Rotfrei und Rotkanal helfen bei Gefäßen und Faserschicht.";
+    onTap=null;onDragItem=null;renderAspekte();}
+  function solFor(f){return (U.loesung||{})[f.id];}
+  function counts(sec){var c=0,n=0;sec.felder.forEach(function(f){var s=solFor(f);if(s==null)return;n++;if(A.ans[f.id]===s)c++;});return {c:c,n:n};}
+  function renderAspekte(){
+    body.innerHTML="";
+    var nav=h("ol",{"class":"steps","aria-label":"Abschnitte"});
+    ABSCHNITTE.forEach(function(sec,i){var li=h("li"),b=h("button",{type:"button"});b.textContent=sec.name;
+      if(A.shown){var k=counts(sec);if(k.n){var s=h("span",{"class":"cnt"}," "+k.c+"/"+k.n);b.appendChild(s);}}
+      if(i===A.step)b.setAttribute("aria-current","step");b.onclick=function(){A.step=i;renderAspekte();};li.appendChild(b);nav.appendChild(li);});
+    body.appendChild(nav);
+    var sec=ABSCHNITTE[A.step];
+    body.appendChild(h("h2",{},sec.name));
+    sec.felder.forEach(function(f){
+      var box=h("div",{"class":"field"});box.appendChild(h("div",{"class":"flabel"},f.l));
+      var chips=h("div",{"class":"chips",role:"group","aria-label":f.l});
+      var target=AUTOR?U.loesung:A.ans, sol=solFor(f);
+      f.o.forEach(function(o){var c=h("button",{"class":"chip",type:"button","aria-pressed":target[f.id]===o?"true":"false"},o);
+        if(A.shown&&!AUTOR&&sol===o)c.classList.add("sol");
+        c.onclick=function(){if(target[f.id]===o)delete target[f.id];else target[f.id]=o;if(AUTOR)autorOut();renderAspekte();};
+        chips.appendChild(c);});
+      box.appendChild(chips);
+      if(A.shown&&!AUTOR&&sol!=null){var mine=A.ans[f.id],r;
+        if(mine===sol)r=h("div",{"class":"res same"},"Wie in der Musterlösung.");
+        else r=h("div",{"class":"res diff"},"Musterlösung: "+sol+(mine==null?" (von dir offen gelassen)":""));
+        box.appendChild(r);}
+      body.appendChild(box);});
+    var kom=(U.kommentar||{})[sec.id];
+    if(AUTOR){var lab=h("label",{"for":"kom","class":"small"},"Kommentar zur Musterlösung für diesen Abschnitt (freiwillig)");var ta=h("textarea",{id:"kom"});ta.value=kom||"";
+      ta.oninput=function(){U.kommentar=U.kommentar||{};if(ta.value.trim())U.kommentar[sec.id]=ta.value;else delete U.kommentar[sec.id];autorOut();};body.appendChild(lab);body.appendChild(ta);}
+    else if(A.shown&&kom)body.appendChild(h("div",{"class":"comment"},kom));
+    var navb=h("div",{"class":"nav"}),back=h("button",{"class":"btn",type:"button"},"Zurück"),next;
+    back.disabled=A.step===0;back.onclick=function(){A.step--;renderAspekte();};
+    if(A.step<ABSCHNITTE.length-1){next=h("button",{"class":"btn primary",type:"button"},"Weiter");next.onclick=function(){A.step++;renderAspekte();};}
+    else if(!AUTOR&&!A.shown){next=h("button",{"class":"btn primary",type:"button"},"Mit der Musterlösung vergleichen");next.onclick=function(){A.shown=true;A.step=0;renderAspekte();};}
+    else if(!AUTOR){next=h("button",{"class":"btn",type:"button"},"Noch einmal");next.onclick=function(){A={ans:{},step:0,shown:false};renderAspekte();};}
+    navb.appendChild(back);if(next)navb.appendChild(next);body.appendChild(navb);
+    if(A.shown&&!AUTOR){var tot={c:0,n:0};ABSCHNITTE.forEach(function(s){var k=counts(s);tot.c+=k.c;tot.n+=k.n;});
+      var extra=0;ABSCHNITTE.forEach(function(s){s.felder.forEach(function(f){if(A.ans[f.id]!=null&&solFor(f)==null)extra++;});});
+      body.insertBefore(h("p",{"class":"fb ok"},tot.n?tot.c+" von "+tot.n+" Angaben stimmen mit der Musterlösung überein. Die Musterlösung ist grün umrandet."+(extra?" "+(extra===1?"Zu einer deiner Angaben":"Zu "+extra+" deiner Angaben")+" enthält die Musterlösung nichts. Sie "+(extra===1?"wird":"werden")+" nicht verglichen.":""):"Für dieses Bild ist noch keine Musterlösung hinterlegt."),nav);}
+  }
+
+  /* ================= Autor ================= */
+  function autorOut(){var o={id:U.id,typ:U.typ,bild:U.datei||U.bild.slice(0,80),w:U.w,h:U.h};
+    o.auge=U.auge;o.loesung=U.loesung;o.kommentar=U.kommentar||{};
+    $("autorout").value="Musterlösung für: "+(U.datei||U.titel)+" ("+U.w+" × "+U.h+" px)\n"+JSON.stringify(o);}
+
+  /* ================= Zeichnen ================= */
+  function draw(){}
+
+  /* ================= Start ================= */
+  function load(){
+    $("title").textContent=U.titel;document.title="Übung: "+U.titel;
+    $("testnote").hidden=!U.test;
+    $("credit").textContent=U.credit||"";
+    img.setAttribute("href",U.bild);img.setAttribute("width",U.w);img.setAttribute("height",U.h);
+    $("autor").hidden=!AUTOR;
+    $("autorhelp").textContent="Wähle in jedem Abschnitt die Antworten der Musterlösung. Felder, die du offen lässt, werden nicht verglichen. Kopiere dann den Text und schick ihn Claude im Chat, zusammen mit dem Bild.";
+    aspekte();
+    if(AUTOR)autorOut();
+    fitAll();
+  }
+  load();
+})();
+</script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);addEventListener("resize",s);s();})();</script>
+</body>
+</html>

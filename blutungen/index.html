@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Übung: Blutungen in die Schicht ziehen</title>
+<style>
+/* Gemeinsames Aussehen aller Kursübungen: weiß, Schieferblau wie die Kursgrafiken, immer hell. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff; --ok:#4F7A55; --hint:#9A6B14;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45}
+body{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.3rem;margin:0;color:var(--fg)}
+.intro{margin:4px 0 0;color:var(--muted);max-width:65ch}
+.btn{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:600}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Übung */
+[hidden]{display:none!important}
+.main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"tray" "stage" "fb"}
+@media (min-width:760px){.main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"stage tray" "stage fb";grid-template-rows:auto 1fr;align-items:start}}
+.tray{grid-area:tray}.stage{grid-area:stage}.side{grid-area:fb}
+.tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.card{display:grid;justify-items:center;gap:4px;border:2px solid transparent;border-radius:10px;background:var(--bg);padding:6px 4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font:inherit;color:var(--fg)}
+.card svg{width:100%;max-width:96px;aspect-ratio:1/1;display:block;pointer-events:none}
+.card .cap{font-size:.74rem;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;color:var(--muted);text-align:center;min-height:2.3em;line-height:1.15}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,107,124,.25)}
+.card.done{cursor:default;opacity:.55}
+.card.done .cap{color:var(--ok);font-weight:600;opacity:1}
+.card.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.side{display:grid;gap:12px;align-content:start}
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#cut{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.zone{fill:var(--accent);opacity:0;transition:opacity .15s}
+.zone.hot{opacity:.28}
+.pill rect{fill:#ffffff;opacity:.92;stroke:var(--accent);stroke-width:2}
+.pill text{font-size:24px;font-weight:600;fill:var(--accent)}
+.pill{cursor:pointer}
+.pill.hot rect{fill:var(--accent);opacity:1}.pill.hot text{fill:#fff}
+.placed{animation:fade .4s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.fb{border-left:5px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 12px;margin:0;min-height:3em}
+.fb.ok{border-left-color:var(--ok)} .fb.hint{border-left-color:var(--hint)}
+.fb b{display:block;margin-bottom:2px}
+.ghost{position:fixed;width:72px;height:72px;pointer-events:none;z-index:10;transform:translate(-50%,-85%);filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.end{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Übung: Blutungen in die Schicht ziehen</h1>
+    <p class="intro">So sehen vier Blutungen auf dem Foto aus. Zieh jede in die Schicht, in der sie liegt. Du kannst auch zuerst die Blutung und dann die Schicht antippen.</p>
+  </header>
+  <div class="main">
+    <div class="stage">
+      <svg id="cut" viewBox="170 18 740 784" role="group" aria-label="Querschnitt durch die Netzhaut mit vier Schichten zum Ablegen"></svg>
+    </div>
+    <div class="tray" id="tray" aria-label="Blutungen"></div>
+    <div class="side">
+      <p class="fb" id="fb" aria-live="polite">Wähle eine Blutung.</p>
+      <div class="end" id="end" hidden>
+        <button class="btn primary" id="again">Noch einmal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a,parent){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e;}
+  function $(id){return document.getElementById(id);}
+
+  /* ---- Querschnitt wie die Kursgrafik G04d (Quelle: Grafiken/_Quellen/retina_lib.py), ohne eingezeichnete Blutungen ---- */
+  var X0=180,X1=900,T=70;
+  var L={ILM:[90,96],NFL:[96,150],GCL:[150,210],IPL:[210,270],INL:[270,340],OPL:[340,385],ONL:[385,470],ELM:[470,476],PR:[476,620],RPE:[620,660]};
+  var BR=[660,666],AH=[666,720];
+  var BASE="#F7E8E1",CELL="#B89AA0",CELLD="#9C7E86",FIB="#C7A9AE",BLUT="#A3201A",BLUTD="#6A1A12";
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+  function U(a,b){return a+(b-a)*rnd();}
+  var svg=$("cut");
+  el("rect",{x:X0,y:20,width:X1-X0,height:T+L.ILM[0]-20,fill:"#EEF3F5"},svg);
+  var g=el("g",{transform:"translate(0,"+T+")"},svg);
+  (function layers(){
+    el("rect",{x:X0,y:L.ILM[0],width:X1-X0,height:L.PR[1]-L.ILM[0],fill:BASE},g);
+    el("line",{x1:X0,y1:L.ILM[0]+3,x2:X1,y2:L.ILM[0]+3,stroke:CELLD,"stroke-width":3},g);
+    for(var i=0;i<5;i++){var y=L.NFL[0]+10+i*9,d="M"+X0+","+y;
+      for(var k=0;k<(X1-X0)/40|0;k++)d+=" Q"+(X0+40*k+20)+","+(y+U(-2,2)).toFixed(1)+" "+(X0+40*(k+1))+","+y;
+      el("path",{d:d,fill:"none",stroke:FIB,"stroke-width":2.2},g);}
+    for(var x=X0+40;x<X1-60;x+=72){var cy=(L.GCL[0]+L.GCL[1])/2+U(-4,4);
+      el("path",{d:"M"+x+","+(cy-10)+" C"+x+","+(L.NFL[1]-10)+" "+(x+10)+","+(L.NFL[0]+30)+" "+(x+40)+","+(L.NFL[0]+28),fill:"none",stroke:FIB,"stroke-width":2},g);
+      el("circle",{cx:x,cy:cy.toFixed(1),r:13,fill:CELL,stroke:CELLD,"stroke-width":1.5},g);
+      el("circle",{cx:x,cy:cy.toFixed(1),r:5,fill:CELLD},g);}
+    [["IPL",260],["OPL",170]].forEach(function(p){var y0=L[p[0]][0],y1=L[p[0]][1];
+      for(var n=0;n<p[1];n++){var x=U(X0+4,X1-8),y=U(y0+5,y1-5),a=U(-8,8);
+        el("line",{x1:x.toFixed(1),y1:y.toFixed(1),x2:(x+a).toFixed(1),y2:(y+U(4,9)).toFixed(1),stroke:FIB,"stroke-width":1.4},g);}});
+    for(var r=0;r<3;r++)for(var x2=X0+12+(r%2)*13;x2<X1-6;x2+=26)
+      el("ellipse",{cx:(x2+U(-3,3)).toFixed(1),cy:(L.INL[0]+14+r*21+U(-3,3)).toFixed(1),rx:8,ry:7,fill:CELL,stroke:CELLD,"stroke-width":1},g);
+    for(var r2=0;r2<4;r2++)for(var x3=X0+9+(r2%2)*9;x3<X1-4;x3+=18)
+      el("circle",{cx:(x3+U(-2,2)).toFixed(1),cy:(L.ONL[0]+13+r2*20+U(-2,2)).toFixed(1),r:6.5,fill:CELL,stroke:CELLD,"stroke-width":1},g);
+    el("line",{x1:X0,y1:L.ELM[0]+3,x2:X1,y2:L.ELM[0]+3,stroke:CELLD,"stroke-width":2.5,"stroke-dasharray":"10 4"},g);
+    var y0=L.PR[0],y1=L.PR[1],xx=X0+10,kk=0;
+    while(xx<X1-8){
+      if(kk%4===2){el("path",{d:"M"+(xx-7)+","+(y0+4)+" L"+(xx+7)+","+(y0+4)+" L"+(xx+8)+","+(y0+60)+" L"+(xx+3)+","+(y0+105)+" L"+(xx-3)+","+(y0+105)+" L"+(xx-8)+","+(y0+60)+" Z",fill:"#D8B48E",stroke:"#B48E66","stroke-width":1.2},g);xx+=22;}
+      else{el("rect",{x:xx-3.5,y:y0+4,width:7,height:y1-y0-8,rx:3,fill:"#CFA9A0",stroke:"#AE8A82","stroke-width":1},g);xx+=14;}
+      kk++;}
+    for(var x4=X0;x4<X1;x4+=48){var w=Math.min(48,X1-x4);
+      el("rect",{x:x4,y:L.RPE[0],width:w,height:L.RPE[1]-L.RPE[0],fill:"#5B3522",stroke:"#3E2416","stroke-width":1.2},g);
+      el("ellipse",{cx:x4+w/2,cy:(L.RPE[0]+L.RPE[1])/2+4,rx:8,ry:6,fill:"#7B5039"},g);}
+    el("rect",{x:X0,y:BR[0],width:X1-X0,height:BR[1]-BR[0],fill:"#EDE4CF",stroke:"#BFAF8E","stroke-width":1},g);
+    el("rect",{x:X0,y:AH[0],width:X1-X0,height:AH[1]-AH[0],fill:"#A9432B"},g);
+    for(var i2=0;i2<23;i2++)el("ellipse",{cx:(X0+18+i2*30+U(-5,5)).toFixed(1),cy:((AH[0]+AH[1])/2+U(-6,6)).toFixed(1),rx:12,ry:8,fill:"#C4513A",stroke:"#6B2015","stroke-width":1},g);
+    el("rect",{x:X0,y:L.ILM[0],width:X1-X0,height:AH[1]-L.ILM[0],fill:"none",stroke:"#2B2F33","stroke-width":1.5,opacity:.3},g);
+  })();
+
+  /* ---- Blutungen: Lage im Querschnitt (aus G04d), Ansicht auf dem Foto, Rückmeldungen aus Modul 4.3 und 4.4 ---- */
+  var yP=L.PR[1],yB=L.RPE[1],N=L.NFL[0];
+  var B=[
+    {id:"vor",zone:"vor",name:"Vor der Netzhaut",
+     cut:[{d:"M250,"+L.ILM[0]+" Q262,40 300,38 L400,38 Q438,40 450,"+L.ILM[0]+" Z",f:BLUT,s:BLUTD}],
+     top:'<path d="M-34,-12 L34,-12 Q36,22 0,30 Q-36,22 -34,-12 Z" fill="'+BLUT+'"/>',
+     ok:"Blut vor der Netzhaut sammelt sich in einem Spalt zwischen Netzhaut und Glaskörper. Dort sinkt es nach unten ab. Die Blutung bekommt oben eine gerade Kante, sieht aus wie ein Kahn und verdeckt die Gefäße darunter.",
+     hint:"Schau auf die gerade Oberkante. Das Blut ist nach unten abgesunken. Dafür braucht es einen Spalt, in dem es sich frei bewegen kann."},
+    {id:"nfl",zone:"nfl",name:"In der Nervenfaserschicht",
+     cut:[{d:"M500,"+(N+28)+" Q560,"+(N+8)+" 660,"+(N+22)+" Q700,"+(N+28)+" 720,"+(N+30)+" Q690,"+(N+42)+" 600,"+(N+44)+" Q530,"+(N+42)+" 500,"+(N+28)+" Z",f:BLUT,s:BLUTD}],
+     top:'<path d="M-36,18 Q-10,0 34,-22 Q8,4 -30,22 Z" fill="'+BLUT+'" filter="url(#soft)"/><path d="M-26,24 Q0,10 28,-8" stroke="'+BLUT+'" stroke-width="3" fill="none" filter="url(#soft)"/>',
+     ok:"In der Nervenfaserschicht laufen die Fasern wie Kabel zur Papille. Das Blut verteilt sich an ihnen entlang, die Blutung wird streifig und läuft oft spitz aus wie eine Flamme.",
+     hint:"Schau auf die Streifen. Das Blut hat sich an etwas entlang verteilt, das wie Kabel zur Papille läuft."},
+    {id:"mitte",zone:"mitte",name:"In den mittleren Schichten",
+     cut:[{e:[760,L.INL[0]+45,24,30],f:BLUT,s:BLUTD}],
+     top:'<circle cx="-8" cy="-4" r="8" fill="'+BLUT+'"/><circle cx="16" cy="14" r="5" fill="'+BLUT+'"/><circle cx="-20" cy="18" r="4" fill="'+BLUT+'"/>',
+     ok:"In den mittleren Schichten stehen die Zellen dicht und senkrecht. Das Blut kann sich kaum ausbreiten und bleibt ein kleiner, runder Punkt.",
+     hint:"Schau auf die kleinen, runden Punkte. Das Blut konnte sich kaum ausbreiten, weil die Zellen dort dicht stehen."},
+    {id:"unter",zone:"unter",name:"Unter der Netzhaut und unter dem RPE",
+     cut:[{d:"M230,"+yP+" Q260,"+(yP-22)+" 360,"+(yP-24)+" L560,"+(yP-24)+" Q640,"+(yP-20)+" 680,"+yP+" Z",f:BLUT,s:BLUTD},
+          {d:"M420,"+yB+" Q450,"+(yB-16)+" 520,"+(yB-17)+" L720,"+(yB-17)+" Q780,"+(yB-14)+" 820,"+yB+" Q760,"+(yB+10)+" 620,"+(yB+11)+" Q480,"+(yB+10)+" 420,"+yB+" Z",f:BLUTD,s:"#3E1009"}],
+     top:'<path d="M-38,-6 Q-30,-32 0,-30 Q34,-30 38,0 Q36,30 4,32 Q-34,30 -38,-6 Z" fill="#6E2A1E" opacity="0.9" filter="url(#soft)"/><path d="M-24,-2 Q-14,-20 6,-18 Q24,-14 22,6 Q16,22 -2,20 Q-22,16 -24,-2 Z" fill="#5E5536" opacity="0.45" filter="url(#soft)"/>',
+     ok:"Unter der Netzhaut und unter dem RPE breitet sich das Blut flächig aus. Es wirkt dumpf und dunkler, oft grau-grün, weil die Schichten darüber es verdecken.",
+     hint:"Schau auf die große, dunkle Fläche. Das Blut liegt so tief, dass die Schichten darüber es abdecken."}
+  ];
+
+  /* Ablageflächen im Querschnitt (Koordinaten wie die Grafik, ohne Versatz T) */
+  var Z=[
+    {id:"vor",  y0:20-T, y1:L.ILM[0], label:"Vor der Netzhaut", ly:-22, right:false},
+    {id:"nfl",  y0:L.NFL[0], y1:L.NFL[1], label:"Nervenfaserschicht", ly:L.NFL[0]+27, right:false},
+    {id:"mitte",y0:L.GCL[0], y1:L.ELM[1], label:"Mittlere Schichten", ly:L.IPL[0]+30, right:false},
+    {id:"unter",y0:570, y1:BR[1], label:"Unter der Netzhaut und unter dem RPE", ly:L.PR[0]+76, right:true}
+  ];
+  var zoneG=el("g",{},g), placedG=el("g",{},g), pillG=el("g",{},g);
+  Z.forEach(function(z){
+    z.rect=el("rect",{x:X0,y:z.y0,width:X1-X0,height:z.y1-z.y0,"class":"zone"},zoneG);
+    var p=el("g",{"class":"pill",tabindex:"0",role:"button","aria-label":"Ablegen: "+z.label},pillG);
+    var r=el("rect",{rx:16,height:40},p), t=el("text",{},p);t.textContent=z.label;
+    z.pill=p;z.pr=r;z.pt=t;
+    p.addEventListener("click",function(ev){ev.stopPropagation();if(selected)drop(selected,z.id);});
+    p.addEventListener("keydown",function(ev){if((ev.key==="Enter"||ev.key===" ")&&selected){ev.preventDefault();drop(selected,z.id);}});
+  });
+  function layoutPills(){Z.forEach(function(z){var w=z.pt.getComputedTextLength()+28,x=z.right?X1-12-w:X0+12;
+    z.pr.setAttribute("x",x);z.pr.setAttribute("y",z.ly-20);z.pr.setAttribute("width",w);
+    z.pt.setAttribute("x",x+14);z.pt.setAttribute("y",z.ly+8);});}
+
+  function zoneAt(clientX,clientY){
+    var r=svg.getBoundingClientRect();if(clientX<r.left||clientX>r.right||clientY<r.top||clientY>r.bottom)return null;
+    var p=svg.createSVGPoint();p.x=clientX;p.y=clientY;p=p.matrixTransform(g.getScreenCTM().inverse());
+    var best=null,bd=1e9;
+    Z.forEach(function(z){var d=p.y<z.y0?z.y0-p.y:p.y>z.y1?p.y-z.y1:0;if(d<bd){bd=d;best=z;}});
+    return best;}
+  function hot(z){Z.forEach(function(q){var on=q===z;q.rect.classList.toggle("hot",on);q.pill.classList.toggle("hot",on);});}
+
+  /* ---- Karten ---- */
+  var tray=$("tray"),fb=$("fb"),state={},selected=null;
+  function topSVG(b,w){return '<svg viewBox="-60 -60 120 120"'+(w?' width="'+w+'" height="'+w+'"':'')+' aria-hidden="true"><defs><radialGradient id="th'+b.id+'" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#E58A4C"/><stop offset="1" stop-color="#C85E2C"/></radialGradient><filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter></defs><circle r="55" fill="url(#th'+b.id+')"/>'+b.top+'</svg>';}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function start(){
+    state={};selected=null;placedG.textContent="";tray.textContent="";$("end").hidden=true;
+    setFb("","Wähle eine Blutung.");
+    shuffle(B.slice()).forEach(function(b,i){
+      var c=document.createElement("button");c.className="card";c.type="button";
+      c.setAttribute("aria-label","Blutung "+(i+1)+" von 4");
+      c.innerHTML=topSVG(b)+'<span class="cap"></span>';c.b=b;b.card=c;
+      c.addEventListener("pointerdown",down);
+      c.addEventListener("click",function(ev){if(ev.detail===0)toggle(c);});
+      tray.appendChild(c);});
+  }
+  function toggle(c){if(state[c.b.id])return;
+    if(selected===c){c.classList.remove("sel");selected=null;setFb("","Wähle eine Blutung.");return;}
+    if(selected)selected.classList.remove("sel");selected=c;c.classList.add("sel");
+    setFb("","Tippe jetzt auf die Schicht, in der diese Blutung liegt.");}
+  function setFb(cls,html){fb.className="fb"+(cls?" "+cls:"");fb.innerHTML=html;}
+
+  var drag=null;
+  function down(ev){var c=ev.currentTarget;if(state[c.b.id])return;
+    ev.preventDefault();try{c.setPointerCapture(ev.pointerId);}catch(e){}
+    drag={c:c,x0:ev.clientX,y0:ev.clientY,moved:false,ghost:null,id:ev.pointerId};
+    c.addEventListener("pointermove",move);c.addEventListener("pointerup",up);c.addEventListener("pointercancel",cancel);}
+  function move(ev){if(!drag||ev.pointerId!==drag.id)return;
+    if(!drag.moved&&Math.hypot(ev.clientX-drag.x0,ev.clientY-drag.y0)>6){drag.moved=true;
+      var gh=document.createElement("div");gh.className="ghost";gh.innerHTML=topSVG(drag.c.b,72);document.body.appendChild(gh);drag.ghost=gh;}
+    if(!drag.moved)return;
+    drag.ghost.style.left=ev.clientX+"px";drag.ghost.style.top=ev.clientY+"px";
+    hot(zoneAt(ev.clientX,ev.clientY));}
+  function finish(c){c.removeEventListener("pointermove",move);c.removeEventListener("pointerup",up);c.removeEventListener("pointercancel",cancel);
+    if(drag&&drag.ghost)drag.ghost.remove();hot(null);drag=null;}
+  function up(ev){if(!drag)return;var c=drag.c,moved=drag.moved,z=moved?zoneAt(ev.clientX,ev.clientY):null;finish(c);
+    if(!moved){toggle(c);return;}
+    if(z)drop(c,z.id);}
+  function cancel(){if(drag)finish(drag.c);}
+
+  svg.addEventListener("click",function(ev){if(!selected)return;var z=zoneAt(ev.clientX,ev.clientY);if(z)drop(selected,z.id);});
+
+  function drop(c,zid){var b=c.b,z=Z.filter(function(q){return q.id===zid;})[0];
+    if(selected){selected.classList.remove("sel");selected=null;}
+    if(b.zone===zid){
+      state[b.id]=true;c.classList.add("done");c.setAttribute("aria-label",b.name+", richtig zugeordnet");
+      c.querySelector(".cap").textContent=b.name;
+      b.cut.forEach(function(s){var a={fill:s.f,stroke:s.s,"stroke-width":2,"class":"placed"};
+        if(s.e){a.cx=s.e[0];a.cy=s.e[1];a.rx=s.e[2];a.ry=s.e[3];el("ellipse",a,placedG);}else{a.d=s.d;el("path",a,placedG);}});
+      var n=Object.keys(state).length;
+      if(n===4){setFb("ok","<b>Richtig: "+b.name+"</b>"+b.ok+"<br><br><b>Alle vier Blutungen liegen richtig.</b>An der Form einer Blutung erkennst du, wie tief sie liegt.");$("end").hidden=false;}
+      else setFb("ok","<b>Richtig: "+b.name+"</b>"+b.ok);
+    }else{
+      setFb("hint","<b>Noch nicht. Diese Blutung liegt nicht "+(z.id==="vor"?"vor der Netzhaut":z.id==="unter"?"unter der Netzhaut":"in dieser Schicht")+".</b>"+b.hint);
+      c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");
+    }}
+  $("again").onclick=start;
+
+  start();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layoutPills);
+  layoutPills();
+})();
+</script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);addEventListener("resize",s);s();})();</script>
+</body>
+</html>

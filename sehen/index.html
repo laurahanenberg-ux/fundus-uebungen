@@ -266,5 +266,6 @@ input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:0}
   setDis("amd");
 })();
 </script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);s();})();</script>
 </body>
 </html>

@@ -179,5 +179,6 @@ input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   draw();
 })();
 </script>
+<script>/* Meldet die Höhe an die Kursseite, damit der iFrame ohne Scrollbalken passt */(function(){if(parent===window)return;function s(){parent.postMessage({fundusUebung:location.pathname,hoehe:Math.ceil(document.body.offsetHeight)},"*");}if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);addEventListener("load",s);s();})();</script>
 </body>
 </html>

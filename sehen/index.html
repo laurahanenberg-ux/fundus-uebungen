@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>So kann sich das Sehen verändern</title>
+<style>
+/* Gemeinsames Aussehen aller Kursübungen: weiß, Schieferblau wie die Kursgrafiken, immer hell. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45}
+body{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.3rem;margin:0}
+.intro{margin:4px 0 0;color:var(--muted);max-width:65ch}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.stage{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#CFC5B6}
+#scene{display:block;width:100%;height:auto}
+.ctrl{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:0}
+.stops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.stops button{font:inherit;font-size:.85rem;border:0;background:none;color:var(--muted);padding:4px 2px;cursor:pointer;line-height:1.2;min-height:40px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.stops button:nth-child(1){text-align:left}.stops button:nth-child(2),.stops button:nth-child(3){text-align:center}.stops button:nth-child(4){text-align:right}
+.stops button[aria-current="true"]{color:var(--accent);font-weight:700}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--fg);padding:9px 10px;font:inherit;font-size:.92rem;cursor:pointer;min-height:44px;line-height:1.2}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+.say{margin:0;min-height:6em}
+.say b{display:block}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.dis{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>So kann sich das Sehen verändern</h1>
+    <p class="intro">Wähle eine Erkrankung und zieh den Regler. Schau dabei auf die Mitte des Bildes.</p>
+  </header>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 800 500" role="img" aria-labelledby="alt">
+      <title id="alt">Küche mit gefliester Wand, Fenster, Kalender und einer Person am Tisch mit Zeitung</title>
+      <defs>
+        <!-- Die Szene einmal gezeichnet, dann dreimal verwendet: scharf, verzerrt, unscharf -->
+        <g id="room">
+          <rect width="800" height="500" fill="#EDE6DA"/>
+          <!-- Fliesen -->
+          <g stroke="#B9AFA0" stroke-width="2">
+            <path d="M0 40H800M0 80H800M0 120H800M0 160H800M0 200H800M0 240H800M0 280H800M0 320H800"/>
+            <path d="M40 0V340M80 0V340M120 0V340M160 0V340M200 0V340M240 0V340M280 0V340M320 0V340M360 0V340M400 0V340M440 0V340M480 0V340M520 0V340M560 0V340M600 0V340M640 0V340M680 0V340M720 0V340M760 0V340"/>
+          </g>
+          <!-- Fenster links -->
+          <rect x="34" y="34" width="172" height="212" fill="#BFD9E6" stroke="#FFFFFF" stroke-width="10"/>
+          <path d="M120 34V246M34 140H206" stroke="#FFFFFF" stroke-width="8"/>
+          <ellipse cx="88" cy="210" rx="44" ry="34" fill="#7FA37B"/><rect x="84" y="210" width="8" height="36" fill="#7A5B3E"/>
+          <!-- Kalender rechts -->
+          <rect x="598" y="44" width="150" height="170" fill="#FFFFFF" stroke="#8A8F94" stroke-width="2"/>
+          <rect x="598" y="44" width="150" height="34" fill="#4A6B7C"/>
+          <text x="673" y="68" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">Dezember</text>
+          <g stroke="#B9BEC3" stroke-width="1.5"><path d="M598 106H748M598 133H748M598 160H748M598 187H748M619 78V214M641 78V214M662 78V214M684 78V214M705 78V214M727 78V214"/></g>
+          <circle cx="673" cy="146" r="11" fill="none" stroke="#B0322A" stroke-width="3"/>
+          <!-- Uhr -->
+          <circle cx="520" cy="96" r="38" fill="#FFFFFF" stroke="#2B2F33" stroke-width="4"/>
+          <path d="M520 96V70M520 96L538 106" stroke="#2B2F33" stroke-width="4" stroke-linecap="round"/>
+          <!-- Person -->
+          <path d="M300 340C300 286 340 262 400 262C460 262 500 286 500 340Z" fill="#6F8E73"/>
+          <rect x="384" y="232" width="32" height="38" fill="#E9B48F"/>
+          <ellipse cx="400" cy="190" rx="58" ry="68" fill="#F2C3A0"/>
+          <path d="M342 184C340 128 372 112 402 112C436 112 462 130 458 184C452 160 436 146 400 146C366 146 350 158 342 184Z" fill="#6B4A33"/>
+          <ellipse cx="378" cy="190" rx="7" ry="8" fill="#2B2F33"/><ellipse cx="422" cy="190" rx="7" ry="8" fill="#2B2F33"/>
+          <path d="M366 174Q378 168 390 174M410 174Q422 168 434 174" stroke="#6B4A33" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M398 196Q394 212 402 214" stroke="#C98E6C" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M380 228Q400 242 420 228" stroke="#A4504A" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <!-- Tisch und Zeitung -->
+          <rect x="0" y="340" width="800" height="160" fill="#B88A5E"/>
+          <path d="M0 340H800" stroke="#8E6640" stroke-width="4"/>
+          <g transform="translate(292 362) rotate(-2)">
+            <rect width="216" height="122" fill="#FAF8F3" stroke="#C9C3B8" stroke-width="2"/>
+            <text x="12" y="28" font-family="Georgia,serif" font-size="20" font-weight="700" fill="#2B2F33">Tageszeitung</text>
+            <g fill="#7B8086"><rect x="12" y="40" width="92" height="5"/><rect x="12" y="52" width="88" height="5"/><rect x="12" y="64" width="94" height="5"/><rect x="12" y="76" width="80" height="5"/><rect x="12" y="88" width="90" height="5"/><rect x="12" y="100" width="70" height="5"/>
+              <rect x="114" y="40" width="90" height="5"/><rect x="114" y="52" width="86" height="5"/><rect x="114" y="64" width="92" height="5"/><rect x="114" y="76" width="84" height="5"/><rect x="114" y="88" width="90" height="5"/><rect x="114" y="100" width="60" height="5"/></g>
+          </g>
+          <!-- Tasse -->
+          <path d="M600 392H660V440Q660 456 644 456H616Q600 456 600 440Z" fill="#FFFFFF" stroke="#8A8F94" stroke-width="2"/>
+          <path d="M660 404Q680 404 680 420Q680 436 660 436" fill="none" stroke="#8A8F94" stroke-width="5"/>
+        </g>
+
+        <filter id="warp" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="4" result="n"/>
+          <feDisplacementMap id="disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <filter id="blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur id="blurAmt" stdDeviation="0"/></filter>
+
+        <radialGradient id="soft">
+          <stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+        </radialGradient>
+        <mask id="mWarp" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="500"><circle id="cWarp" cx="400" cy="200" r="0" fill="url(#soft)"/></mask>
+        <mask id="mBlur" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="500"><circle id="cBlur" cx="400" cy="200" r="0" fill="url(#soft)"/></mask>
+        <!-- Feuchte AMD: grauer, weicher Fleck -->
+        <radialGradient id="spotG">
+          <stop offset="0" stop-color="#4E4A45" stop-opacity="1"/><stop offset=".6" stop-color="#5A5650" stop-opacity=".85"/><stop offset="1" stop-color="#5A5650" stop-opacity="0"/>
+        </radialGradient>
+        <!-- Geographische Atrophie: dunklerer Fleck mit festerem Rand -->
+        <radialGradient id="spotA">
+          <stop offset="0" stop-color="#3A3733" stop-opacity="1"/><stop offset=".78" stop-color="#3F3C38" stop-opacity=".95"/><stop offset="1" stop-color="#3F3C38" stop-opacity="0"/>
+        </radialGradient>
+        <!-- Ohne zentrales Sehen wird das ganze Bild unscharf und kontrastarm: Peripherie nur zur Orientierung -->
+        <filter id="periph" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feGaussianBlur id="gBlur" stdDeviation="0" edgeMode="duplicate"/>
+          <feColorMatrix id="gSat" type="saturate" values="1"/>
+          <feComponentTransfer><feFuncR id="kR" type="linear" slope="1" intercept="0"/><feFuncG id="kG" type="linear" slope="1" intercept="0"/><feFuncB id="kB" type="linear" slope="1" intercept="0"/></feComponentTransfer>
+        </filter>
+        <!-- Glaukom: Ausfälle werden mit der Umgebung aufgefüllt, kein schwarzes Loch -->
+        <filter id="fill" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="20" edgeMode="duplicate"/>
+          <feColorMatrix type="saturate" values=".75"/>
+        </filter>
+        <filter id="mskSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+        <mask id="mGl" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="500">
+          <g filter="url(#mskSoft)">
+            <!-- Bogen oberhalb der Mitte mit nasalem Sprung (rechtes Auge: nasal links, temporal rechts) -->
+            <g id="glArc" opacity="0" fill="#fff">
+              <path d="M567 170A170 170 0 0 0 230 200L315 200A85 85 0 0 1 484 185Z"/>
+              <path d="M-60 200L300 200L268 150L-60 128Z"/>
+            </g>
+            <!-- Spätstadium: übrig bleiben die Mitte und eine Insel auf der Schläfenseite -->
+            <path id="glLate" opacity="0" fill="#fff" fill-rule="evenodd" d="M-100 -100H900V600H-100Z M330 200a70 70 0 1 0 140 0a70 70 0 1 0 -140 0Z M570 240a110 165 0 1 0 220 0a110 165 0 1 0 -220 0Z"/>
+          </g>
+        </mask>
+        <!-- Glaskörperblutung: Rußregen und rötlich-dunkler Schleier -->
+        <filter id="speckSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter>
+      </defs>
+      <g id="view">
+        <use href="#room"/>
+        <use href="#room" filter="url(#warp)" mask="url(#mWarp)"/>
+        <use href="#room" filter="url(#blur)" mask="url(#mBlur)"/>
+        <use href="#room" id="glUse" filter="url(#fill)" mask="url(#mGl)" opacity="0"/>
+        <circle id="spot" cx="400" cy="200" r="0" fill="url(#spotG)" opacity="0"/>
+        <g id="vh" opacity="0">
+          <rect width="800" height="500" fill="#5B2620"/>
+          <g id="specks" filter="url(#speckSoft)" fill="#3A1C17"></g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="ctrl">
+    <div class="seg dis" role="group" aria-label="Erkrankung" id="dis">
+      <button type="button" data-d="amd" aria-pressed="true">AMD</button><button type="button" data-d="gl" aria-pressed="false">Glaukom</button><button type="button" data-d="dr" aria-pressed="false">Diabetische Retinopathie</button>
+    </div>
+    <span class="note" id="weglbl">Weg ins Spätstadium</span>
+    <div class="seg" role="group" aria-labelledby="weglbl" id="wege"></div>
+    <div class="seg" role="group" aria-label="Augen" id="eyes" hidden>
+      <button type="button" data-e="both" aria-pressed="false">Beide Augen offen</button><button type="button" data-e="one" aria-pressed="true">Nur ein Auge</button>
+    </div>
+    <label for="r" class="note">Verlauf</label>
+    <input type="range" id="r" min="0" max="100" step="1" value="0" aria-describedby="say">
+    <div class="stops" id="stops"></div>
+    <p class="say" id="say" aria-live="polite"></p>
+  </div>
+  <p class="note">Jede Erkrankung verläuft anders. Die Szene zeigt ein Beispiel.</p>
+</div>
+
+<script>
+(function(){
+  var PERI="Die Peripherie bleibt erhalten, reicht aber nur noch zur Orientierung: hell und dunkel, Umrisse und Bewegungen.";
+  var GESUND={t:"Gesund",d:"Linien sind gerade, Gesicht und Zeitung sind scharf."};
+  var MILD={t:"Mild bis mäßig",d:"Verstreute rote Punkte und kurze Streifen liegen in der Netzhaut, meist außerhalb der Fovea. Die Betroffenen bemerken lange nichts, und der Visus bleibt gut. Ein guter Visus spricht deshalb nicht gegen eine Retinopathie."};
+  var FRUEH={t:"Frühe AMD",d:"Unter dem RPE liegen Drusen. Die Betroffenen sehen noch gut und bemerken oft wenig oder nichts am Sehen. Frühe Stadien findest du deshalb meist nur auf dem Foto."};
+  var WEGE={
+    feucht:[{v:0,s:GESUND},{v:33,s:FRUEH},
+      {v:67,s:{t:"Verzerrte Linien",d:"Bei der feuchten AMD wachsen neue Gefäße unter die Makula. Flüssigkeit und Blut heben sie an, und gerade Linien wirken gewellt. Im Alltag gleicht das andere Auge vieles aus. Im Amsler-Gitter prüfst du deshalb jedes Auge einzeln."}},
+      {v:100,s:{t:"Zentraler Fleck",d:"In der Mitte liegt ein grauer Fleck. Lesen und Gesichter erkennen fallen schwer. "+PERI}}],
+    ga:[{v:0,s:GESUND},{v:50,s:FRUEH},
+      {v:100,s:{t:"Geographische Atrophie",d:"RPE und Photorezeptoren gehen an der Makula flächig zugrunde. Gerade Linien bleiben meist gerade, aber in der Mitte fehlt ein Stück des Bildes. Lesen und Gesichter erkennen fallen schwer. "+PERI}}],
+    gl:[{v:0,s:GESUND},
+      {v:33,s:{t:"Frühes Glaukom",d:"An der Papille gehen die ersten Nervenfasern verloren. Die Betroffenen bemerken nichts, weil das Gehirn mögliche Lücken im Gesichtsfeld ausfüllt, so wie beim blinden Fleck. Die Papille verändert sich also bereits, bevor Gesichtsfelddefekte auftreten."}},
+      {v:67,s:{t:"Fortgeschritten",h:"Fort­ge­schrit­ten",d:"Jetzt fehlen so viele Fasern, dass Ausfälle im Gesichtsfeld entstehen, typischerweise als Bogen oberhalb oder unterhalb der Mitte. Die Betroffenen sehen dort kein schwarzes Loch. Dinge verschwimmen oder fehlen einfach, und das Gehirn füllt die Lücke mit der Umgebung."}},
+      {v:100,s:{t:"Spätstadium",h:"Spät­stadium",d:"Nur die Mitte und ein Rest auf der Schläfenseite bleiben übrig. Die Mitte bleibt lange erhalten, deshalb kann die Person oft noch lesen, stößt sich aber an Dingen am Rand."}}],
+    dme:[{v:0,s:GESUND},{v:50,s:MILD},
+      {v:100,s:{t:"Makulaödem",d:"Flüssigkeit sammelt sich an der Makula. Erreicht sie die Fovea, wird das Sehen in der Mitte unscharf, und Lesen fällt schwer. Das Makulaödem ist bei Diabetes die häufigste Ursache für schlechteres Sehen."}}],
+    vh:[{v:0,s:GESUND},{v:50,s:MILD},
+      {v:100,s:{t:"Blutung in den Glaskörper",d:"Neue Gefäße wachsen aus der Netzhaut. Bluten sie in den Glaskörper, sieht die Person plötzlich Rußregen oder einen Schatten."}}]
+  };
+  var BEIDE="Mit beiden Augen offen gleicht das andere Auge die Lücken großenteils aus. Auch deshalb bemerken Betroffene ein Glaukom so spät.";
+  var BEIDE_SPAET="Mit beiden Augen offen gleicht das andere Auge nur noch einen Teil aus, weil meist auch dort viele Fasern fehlen.";
+  /* Erkrankungen: welche Wege es gibt und wie die Knöpfe heißen */
+  var DIS={amd:{wege:[["feucht","Feuchte AMD"],["ga","Geographische Atrophie"]],lbl:true},
+           gl:{wege:[["gl",""]],eyes:true},
+           dr:{wege:[["dme","Makulaödem"],["vh","Blutung in den Glaskörper"]]}};
+  var dis="amd",weg="feucht",eyes="one",last={amd:"feucht",gl:"gl",dr:"dme"};
+  function $(id){return document.getElementById(id);}
+  var r=$("r");
+  function lerp(a,b,t){return a+(b-a)*Math.max(0,Math.min(1,t));}
+  function A(id,k,v){$(id).setAttribute(k,v);}
+  function look(p){/* p: Verzerrung, Zentrum unscharf, Fleck, Fleckgröße, Peripherie 0..1 */
+    A("disp","scale",(34*p.warp).toFixed(1));A("cWarp","r",p.warp?lerp(90,190,p.warp).toFixed(0):0);
+    A("blurAmt","stdDeviation",(9*p.cblur).toFixed(2));A("cBlur","r",p.cblur?lerp(60,230,p.cblur).toFixed(0):0);
+    A("spot","fill",weg==="ga"?"url(#spotA)":"url(#spotG)");
+    A("spot","r",p.spot?lerp(30,p.spotMax,p.spot).toFixed(0):0);A("spot","opacity",p.spot?lerp(.3,.97,p.spot).toFixed(2):0);
+    var q=p.peri,c=lerp(1,.62,q);
+    A("gBlur","stdDeviation",(5*q).toFixed(2));A("gSat","values",lerp(1,.55,q).toFixed(2));
+    ["kR","kG","kB"].forEach(function(id){A(id,"slope",c.toFixed(3));A(id,"intercept",((1-c)/2).toFixed(3));});
+    if(q>0)A("view","filter","url(#periph)");else $("view").removeAttribute("filter");
+    /* Glaukom: Bogen, dann Spätstadium; Stärke 1 mit einem Auge, mit beiden Augen fast unsichtbar */
+    var ga=p.glArc||0,gl=p.glLate||0;
+    A("glArc","opacity",ga.toFixed(2));A("glLate","opacity",gl.toFixed(2));
+    A("glUse","opacity",(ga||gl)?(p.glK||1).toFixed(2):0);
+    /* Glaskörperblutung */
+    var h=p.vh||0;A("vh","opacity",h?Math.min(1,h*1.1).toFixed(2):0);
+    $("vh").firstElementChild.setAttribute("opacity",(.34*h).toFixed(2));}
+  function set(v){
+    if(weg==="feucht"){var w=(v-33)/34,s=(v-60)/40;
+      look({warp:v<=33?0:Math.min(1,w),cblur:v<=60?0:Math.min(1,s),spot:v<=60?0:Math.min(1,s),spotMax:125,peri:v<=67?0:(v-67)/33});}
+    else if(weg==="ga"){var g=(v-50)/50;
+      look({warp:0,cblur:0,spot:v<=50?0:g,spotMax:120,peri:v<=50?0:g});}
+    else if(weg==="gl"){
+      look({warp:0,cblur:0,spot:0,peri:0,glArc:v<=33?0:Math.min(1,(v-33)/34),glLate:v<=67?0:(v-67)/33,glK:eyes==="both"?(v<=67?.45:.45+.35*(v-67)/33):1});}
+    else if(weg==="dme"){var m=v<=50?0:(v-50)/50;
+      look({warp:.3*m,cblur:.75*m,spot:0,peri:0});}
+    else{var b=v<=50?0:(v-50)/50;
+      look({warp:0,cblur:0,spot:0,peri:0,vh:b});}
+    var st=WEGE[weg],cur=st[0];st.forEach(function(x,i){var prev=i?st[i-1].v:0;if(v>=x.v-(x.v-prev)/2)cur=x;});
+    var extra=(weg==="gl"&&eyes==="both"&&cur.v>=67)?" "+(cur.v>=100?BEIDE_SPAET:BEIDE):"";
+    $("say").innerHTML="<b>"+cur.s.t+"</b>"+cur.s.d+extra;
+    [].forEach.call($("stops").children,function(b){b.setAttribute("aria-current",b.getAttribute("data-t")===cur.s.t?"true":"false");});
+    r.setAttribute("aria-valuetext",cur.s.t);
+  }
+  function buildStops(){var box=$("stops");box.innerHTML="";var st=WEGE[weg];
+    box.style.gridTemplateColumns="repeat("+st.length+",minmax(0,1fr))";
+    st.forEach(function(x,i){var b=document.createElement("button");b.type="button";b.textContent=x.s.h||x.s.t;b.setAttribute("data-t",x.s.t);
+      b.style.textAlign=i===0?"left":i===st.length-1?"right":"center";
+      b.onclick=function(){r.value=x.v;set(x.v);};box.appendChild(b);});}
+  function press(box,attr,val){[].forEach.call($(box).children,function(b){b.setAttribute("aria-pressed",b.getAttribute(attr)===val?"true":"false");});}
+  function setWeg(w){weg=w;last[dis]=w;press("wege","data-w",w);buildStops();set(+r.value);}
+  function buildWege(){var box=$("wege"),d=DIS[dis];box.innerHTML="";
+    var show=d.wege.length>1;box.hidden=!show;$("weglbl").hidden=!d.lbl;
+    if(d.lbl)box.setAttribute("aria-labelledby","weglbl");else{box.removeAttribute("aria-labelledby");box.setAttribute("aria-label","Verlauf");}
+    d.wege.forEach(function(x){var b=document.createElement("button");b.type="button";b.setAttribute("data-w",x[0]);b.textContent=x[1];
+      b.onclick=function(){setWeg(x[0]);};box.appendChild(b);});
+    $("eyes").hidden=!d.eyes;}
+  function setDis(d){dis=d;press("dis","data-d",d);buildWege();setWeg(last[d]);}
+  [].forEach.call($("dis").children,function(b){b.onclick=function(){setDis(b.getAttribute("data-d"));};});
+  [].forEach.call($("eyes").children,function(b){b.onclick=function(){eyes=b.getAttribute("data-e");press("eyes","data-e",eyes);set(+r.value);};});
+  /* Rußregen: feste Verteilung, unten dichter, dazu einige Schlieren */
+  (function(){var g=$("specks"),seed=7,ns="http://www.w3.org/2000/svg";
+    function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+    for(var i=0;i<70;i++){var e=document.createElementNS(ns,"ellipse"),x=40+rnd()*720,y=40+Math.pow(rnd(),.7)*430;
+      e.setAttribute("cx",x.toFixed(0));e.setAttribute("cy",y.toFixed(0));e.setAttribute("rx",(3+rnd()*11).toFixed(1));e.setAttribute("ry",(2+rnd()*7).toFixed(1));
+      e.setAttribute("opacity",(.45+rnd()*.5).toFixed(2));e.setAttribute("transform","rotate("+(rnd()*180).toFixed(0)+" "+x.toFixed(0)+" "+y.toFixed(0)+")");g.appendChild(e);}
+    for(var k=0;k<9;k++){var p=document.createElementNS(ns,"path"),sx=80+rnd()*640,sy=60+rnd()*300;
+      p.setAttribute("d","M"+sx.toFixed(0)+" "+sy.toFixed(0)+"q"+(rnd()*40-20).toFixed(0)+" 40 "+(rnd()*30-15).toFixed(0)+" "+(70+rnd()*60).toFixed(0));
+      p.setAttribute("fill","none");p.setAttribute("stroke","#3A1C17");p.setAttribute("stroke-width",(3+rnd()*4).toFixed(1));p.setAttribute("stroke-linecap","round");p.setAttribute("opacity",".7");g.appendChild(p);}
+    var c=document.createElementNS(ns,"ellipse");c.setAttribute("cx","250");c.setAttribute("cy","420");c.setAttribute("rx","190");c.setAttribute("ry","110");c.setAttribute("opacity",".55");g.appendChild(c);})();
+  r.addEventListener("input",function(){set(+r.value);});
+  setDis("amd");
+})();
+</script>
+</body>
+</html>

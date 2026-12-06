@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Übung: Papille, gerade und schräg</title>
+<style>
+/* Gemeinsames Aussehen aller Kursübungen: weiß, Schieferblau wie die Kursgrafiken, immer hell. */
+:root{
+  --bg:#ffffff; --panel:#F4F5F6; --fg:#2B2F33; --muted:#5E6870; --line:#C9CED2;
+  --accent:#4A6B7C; --onaccent:#ffffff; --ok:#4F7A55; --hint:#9A6B14;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45}
+body{padding:14px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+.wrap{max-width:1000px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:1.3rem;margin:0;color:var(--fg)}
+.intro{margin:4px 0 0;color:var(--muted);max-width:65ch}
+input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sliders{display:grid;gap:6px}
+.slider{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.slider label{font-weight:600;min-width:11em}
+.slider input{flex:1;min-width:160px;accent-color:var(--accent);height:32px}
+.cd{font-weight:600;color:var(--accent);margin:0}
+.views{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.views{grid-template-columns:1.3fr 1fr;align-items:start}}
+.view{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.view h2{font-size:.95rem;margin:0 0 4px;color:var(--muted);font-weight:600;text-align:center}
+.view svg{display:block;width:100%;height:auto;margin:0 auto;user-select:none;-webkit-user-select:none}
+#top{max-width:340px}
+.lbl{font-size:6px;fill:var(--fg);font-family:var(--font);paint-order:stroke;stroke:#fff;stroke-width:1.6px;stroke-linejoin:round}
+.lbt{font-size:3.2px;fill:var(--fg);font-family:var(--font);paint-order:stroke;stroke:#fff;stroke-width:.8px;stroke-linejoin:round}
+.fb{border-left:5px solid var(--accent);background:var(--panel);border-radius:8px;padding:10px 12px;margin:0;min-height:3em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Übung: Papille, gerade und schräg</h1>
+    <p class="intro">Links siehst du den Sehnerv im Schnitt durch die Augenwand, rechts die Papille, wie sie auf dem Foto erscheint. Verändere die Größe der Öffnung und den Eintrittswinkel.</p>
+  </header>
+  <div class="sliders">
+    <div class="slider"><label for="size">Größe der Öffnung</label><input type="range" id="size" min="0" max="100" value="45"></div>
+    <div class="slider"><label for="tilt">Eintrittswinkel</label><input type="range" id="tilt" min="0" max="100" value="0"></div>
+  </div>
+  <p class="cd" id="cd" aria-live="polite"></p>
+  <div class="views">
+    <div class="view"><h2>Schnitt durch die Augenwand</h2><svg id="sec" viewBox="0 0 200 150" role="img" aria-label="Sehnerv im Schnitt"></svg></div>
+    <div class="view"><h2>Papille auf dem Foto</h2><svg id="top" viewBox="-34 -36 68 70" role="img" aria-label="Papille in Draufsicht"></svg></div>
+  </div>
+  <p class="fb" id="fb" aria-live="polite"></p>
+</div>
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+  function $(id){return document.getElementById(id);}
+  /* Modell: gleiche Randsaumfläche bei jeder Papillengröße (Faserzahl konstant).
+     A so gewählt, dass R = 0,9 mm einen C/D-Wert von 0,3 ergibt; R = 1,2 mm ergibt dann etwa 0,7. */
+  var A=Math.PI*(0.81-0.0729);
+  var TXT={
+    klein:"Die Öffnung ist klein, aber fast genauso viele Nervenfasern ziehen hindurch. Sie füllen die Öffnung fast vollständig aus und drängen sich hinein. Deshalb wirkt der Rand leicht unscharf, und eine Exkavation ist nicht sichtbar. Diese Form heißt Crowded Disc, die gedrängte Papille. Sie kommt bei weitsichtigen, kurz gebauten Augen vor.",
+    mittel:"Eine Papille im Normbereich ist rund oder leicht hochoval. Die Nervenfasern bilden den Randsaum, in der Mitte liegt die Exkavation.",
+    gross:"Die Öffnung ist groß. Gleich viele Nervenfasern brauchen hier nur einen schmalen Saum, deshalb ist die Exkavation groß. Bei einer großen Papille kann ein C/D-Wert von 0,7 noch normal sein.",
+    schraeg:"Der Sehnerv tritt schräg durch die Augenwand. Temporal dehnt sich der Rand, und die Sklera scheint als helle Sichel durch, der Skleralkonus. Die Papille wird deutlich hochoval, und Exkavation und Gefäßeintritt sind kaum sichtbar. Zur Papille gehört nur, was innerhalb der Sichel liegt. Kurzsichtige Augen sind oft länger gebaut, und der Sehnerv tritt bei ihnen häufig schräg ein."
+  };
+  var sec=$("sec"),top=$("top");
+  el("defs",{},sec).innerHTML='<filter id="sb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1"/></filter>';
+  el("defs",{},top).innerHTML='<radialGradient id="tf" r="70%"><stop offset="0" stop-color="#E07C45"/><stop offset="1" stop-color="#C9602F"/></radialGradient>'+
+    '<filter id="mb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur id="mbs" stdDeviation="0"/></filter>'+
+    '<filter id="tb" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation=".6"/></filter>'+
+    '<clipPath id="tc"><rect x="-32" y="-32" width="64" height="64" rx="4"/></clipPath>';
+  var sG=el("g",{},sec),tG=el("g",{"clip-path":"url(#tc)"},top),tL=el("g",{},top);
+  function lab(svg,x,y,t,anc,cls){var e=el("text",{x:x,y:y,"class":cls||"lbl","text-anchor":anc||"middle"},svg);e.textContent=t;return e;}
+  function draw(){
+    var s=+$("size").value/100,t=+$("tilt").value/100;
+    var R=0.6+0.65*s;                          // Radius der Öffnung in mm
+    var cupA=Math.max(0,Math.PI*R*R-A),Rc=Math.sqrt(cupA/Math.PI),cd=Rc/R;
+    var crowd=Math.max(0,Math.min(1,(0.8-R)/0.18));
+    /* ---------- Schnitt ---------- */
+    sG.textContent="";
+    var K=30,cx=100,hw=R*K,yI=46,yR=58,yC=68,yS=92,yB=150;
+    var th=t*40*Math.PI/180,dx=(yB-yR)*Math.tan(th);       // Versatz des Sehnervs nach nasal (rechts)
+    var cr=t*hw*0.75;                                       // freiliegende Sklera temporal
+    var xl=cx-hw,xr=cx+hw;
+    function cen(y){return cx+dx*Math.max(0,Math.min(1,(y-yR)/(yB-yR)));}
+    function nx(y,u){return cen(y)+u*hw;}                   // u: -1 temporaler Rand, +1 nasaler Rand des Sehnervs
+    /* Wall des Randsaums: temporal flacher bei schrägem Eintritt, nasal höher; bei kleiner Öffnung gewölbt */
+    var h=4.6+crowd*4.5,hT=h*(1-0.7*t),hN=h*(1+0.6*t);
+    var yRT=yI-hT,yRN=yI-hN;
+    var cf=R>0?(Rc/R)*(1-0.6*t):0, hasCup=cf>0.04;          // Exkavation als Anteil der Öffnung
+    var cdp=Rc*K*0.9*(1-0.75*t);
+    var cL=cx-cf*hw,cR=cx+cf*hw;
+    el("rect",{x:0,y:0,width:200,height:150,fill:"#E9DCC8"},sG);           // Augenhöhle
+    el("rect",{x:0,y:0,width:200,height:yR,fill:"#EEF3F5"},sG);            // Glaskörper
+    /* Sklera mit Kanal */
+    var dL="M0,"+yC+" L"+nx(yC,-1)+","+yC,dR="M200,"+yC+" L"+nx(yC,1)+","+yC;
+    for(var y=yC;y<=yS;y+=4){dL+=" L"+nx(y,-1).toFixed(1)+","+y;dR+=" L"+nx(y,1).toFixed(1)+","+y;}
+    el("path",{d:dL+" L0,"+yS+" Z",fill:"#F3F0EA",stroke:"#BDB5A8","stroke-width":".5"},sG);
+    el("path",{d:dR+" L200,"+yS+" Z",fill:"#F3F0EA",stroke:"#BDB5A8","stroke-width":".5"},sG);
+    /* Aderhaut und RPE enden am Papillenrand, temporal bei schrägem Eintritt früher */
+    el("rect",{x:0,y:yR,width:xl-cr,height:yC-yR,fill:"#A9432B"},sG);
+    el("rect",{x:xr,y:yR,width:200-xr,height:yC-yR,fill:"#A9432B"},sG);
+    el("rect",{x:0,y:yR-1.6,width:xl-cr,height:1.6,fill:"#5B3522"},sG);
+    el("rect",{x:xr,y:yR-1.6,width:200-xr,height:1.6,fill:"#5B3522"},sG);
+    /* Gewebe: Nervenfaserschicht, Randsaum, Exkavation und Sehnerv als eine zusammenhängende Fläche */
+    var xsL=xl-cr-14,xsR=xr+14;
+    var up="M0,"+yI+" L"+xsL+","+yI+" C"+(xsL+8)+","+yI+" "+(xl-4)+","+yRT+" "+(xl+1)+","+yRT;
+    if(hasCup){up+=" L"+(cL-1.5)+","+yRT+" C"+(cL+0.5)+","+yRT+" "+(cL+cf*hw*0.25)+","+(yRT+cdp)+" "+cx+","+(Math.max(yRT,yRN)+cdp)+
+      " C"+(cR-cf*hw*0.25)+","+(yRN+cdp)+" "+(cR-0.5)+","+yRN+" "+(cR+1.5)+","+yRN;}
+    else up+=" Q"+cx+","+(Math.min(yRT,yRN)-1)+" "+(cx+1)+","+(yRT+yRN)/2;
+    up+=" L"+(xr-1)+","+yRN+" C"+(xr+4)+","+yRN+" "+(xsR-8)+","+yI+" "+xsR+","+yI+" L200,"+yI+" L200,"+yR+" L"+xr+","+yR;
+    for(var y2=yR;y2<=yB;y2+=4)up+=" L"+nx(y2,1).toFixed(1)+","+y2;
+    for(var y3=yB;y3>=yR;y3-=4)up+=" L"+nx(y3,-1).toFixed(1)+","+y3;
+    up+=" L"+(xl-cr)+","+yR+" L0,"+yR+" Z";
+    var tis=el("path",{d:up,fill:"#F4DCC6"},sG);
+    if(crowd>0)tis.setAttribute("filter","url(#sb)");
+    /* äußere Netzhautschichten enden am Rand der Papille */
+    el("path",{d:"M0,"+(yI+4)+" L"+(xl-cr-12)+","+(yI+5)+" Q"+(xl-cr-2)+","+(yI+7)+" "+(xl-cr)+","+yR+" L0,"+yR+" Z",fill:"#E9C9C0"},sG);
+    el("path",{d:"M200,"+(yI+4)+" L"+(xr+12)+","+(yI+5)+" Q"+(xr+2)+","+(yI+7)+" "+xr+","+yR+" L200,"+yR+" Z",fill:"#E9C9C0"},sG);
+    for(var xx=4;xx<xl-cr-4;xx+=5)el("circle",{cx:xx,cy:yI+9,r:1.1,fill:"#D4ADA6"},sG);
+    for(var xx2=xr+6;xx2<198;xx2+=5)el("circle",{cx:xx2,cy:yI+9,r:1.1,fill:"#D4ADA6"},sG);
+    /* Nervenfasern: durchgehend aus der Netzhaut über den Wall in den Sehnerv.
+       Oberflächliche Fasern liegen innen an der Exkavation, tiefe außen am Kanalrand. */
+    var n=6;
+    [-1,1].forEach(function(sd){
+      var yRim=sd<0?yRT:yRN,xEdge=sd<0?xl:xr,xs=sd<0?xsL:xsR,x0=sd<0?2:198;
+      for(var j=0;j<n;j++){var f=j/(n-1);
+        var yf=yI+0.8+j*0.9;                              // Lage in der Nervenfaserschicht
+        var u=sd*((hasCup?cf:0.06)+(1-(hasCup?cf:0.06))*f*0.92+0.04);
+        var yt=yRim+0.8+j*1.1;                            // Höhe über dem Wall
+        var xt=nx(yR,u);
+        var d="M"+x0+","+yf+" L"+xs+","+yf+" C"+(xs-sd*-8)+","+yf+" "+(xEdge-sd*3)+","+yt+" "+(xEdge+sd*-1)+","+yt;
+        d+=" C"+(xt+sd*4)+","+yt+" "+xt+","+(yt+2)+" "+xt+","+(yR+2);
+        for(var y4=yR+6;y4<=yB;y4+=6)d+=" L"+nx(y4,u).toFixed(1)+","+y4;
+        el("path",{d:d,fill:"none",stroke:"#C99A78","stroke-width":".55","stroke-opacity":".9"},sG);}});
+    /* Gefäße im Sehnerv */
+    var vu=0.12+0.35*t,vy=hasCup?(Math.max(yRT,yRN)+cdp*0.7):yI;
+    var dv="",da="";for(var y5=vy;y5<=yB;y5+=4){dv+=(dv?" L":"M")+nx(y5,vu+0.09).toFixed(1)+","+y5;da+=(da?" L":"M")+nx(y5,vu).toFixed(1)+","+y5;}
+    el("path",{d:da,stroke:"#B33A26","stroke-width":"1.5",fill:"none"},sG);
+    el("path",{d:dv,stroke:"#7E2A1E","stroke-width":"1.8",fill:"none"},sG);
+    /* Beschriftung */
+    lab(sG,6,yI-4,"Glaskörper","start");lab(sG,194,yI+11,"Netzhaut","end");lab(sG,194,yC-2.5,"Aderhaut","end");lab(sG,194,yS-6,"Sklera","end");
+    lab(sG,cen(yB-4),yB-4,"Sehnerv");lab(sG,6,8,"temporal","start");lab(sG,194,8,"nasal","end");
+    lab(sG,xl+3,yRT-5,"Randsaum");
+    if(hasCup&&cdp>3)lab(sG,cx,Math.min(yRT,yRN)-12,"Exkavation");
+    if(t>0.25)lab(sG,xl-cr/2,yC+8,"Sichel");
+    /* ---------- Draufsicht ---------- */
+    tG.textContent="";tL.textContent="";
+    var k=13,ry=R*k*1.06,rxD=R*k*(1-0.42*t),c=t*R*k*0.75;
+    el("rect",{x:-32,y:-32,width:64,height:64,fill:"url(#tf)"},tG);
+    if(c>0.3){el("ellipse",{cx:-c/2,cy:0,rx:rxD+c/2,ry:ry*1.02,fill:"#F4ECDF"},tG);
+      el("path",{d:"M"+(-c/2)+","+(-ry*1.02)+" A"+(rxD+c/2)+","+(ry*1.02)+" 0 0,0 "+(-c/2)+","+(ry*1.02),fill:"none",stroke:"#6B3A22","stroke-width":".6","stroke-opacity":".6"},tG);}
+    $("mbs").setAttribute("stdDeviation",(crowd*1.4).toFixed(2));
+    var dg=el("g",{filter:"url(#mb)"},tG);
+    el("ellipse",{cx:0,cy:0,rx:rxD,ry:ry,fill:"#EFB993"},dg);
+    var cop=Math.max(0,1-t*1.1);
+    if(Rc>0.02&&cop>0)el("ellipse",{cx:t*rxD*.2,cy:0,rx:Rc*k*(1-0.42*t),ry:Rc*k*1.06,fill:"#FBEAD5","fill-opacity":cop.toFixed(2)},dg);
+    /* Gefäße: treten mittig aus, bei schrägem Eintritt am nasalen Rand */
+    var ox=t*rxD*0.75+rxD*0.05,vop=1;
+    [-1,1].forEach(function(q){var y1=q*ry*1.15;
+      [[-1,'#8E2A1E',1.2,0],[1,'#8E2A1E',1.0,0],[-1,'#C8452F',.75,1.3],[1,'#C8452F',.65,1.3]].forEach(function(v){var sd=v[0],o=v[3]*sd*-1;
+        var d=sd<0?'M'+(ox+o)+','+(q*.5)+' C'+(ox+o)+','+(y1)+' '+(-4+o)+','+(q*(ry+7))+' -33,'+(q*(ry+4)):'M'+(ox+o)+','+(q*.5)+' C'+(ox+o+1)+','+(y1)+' '+(8+o)+','+(q*(ry+6))+' 33,'+(q*(ry+16));
+        el('path',{d:d,stroke:v[1],'stroke-width':v[2],fill:'none','stroke-linecap':'round'},tG);});});
+    lab(tL,-31,-32.5,"temporal","start","lbt");lab(tL,31,-32.5,"nasal","end","lbt");
+    if(t>0.25)lab(tL,-rxD-c*0.55,ry+4.5,"Sichel","middle","lbt");
+    /* ---------- Werte und Text ---------- */
+    var cdTxt;
+    if(t>0.4)cdTxt="Randsaum und Exkavation nicht sicher beurteilbar";
+    else if(cd<0.08)cdTxt="keine Exkavation sichtbar";
+    else cdTxt="C/D etwa "+(Math.round(cd*10)/10).toFixed(1).replace(".",",");
+    $("cd").textContent=cdTxt;
+    $("fb").textContent=t>0.4?TXT.schraeg:R<0.78?TXT.klein:cd>=0.6?TXT.gross:TXT.mittel;
+  }
+  $("size").addEventListener("input",draw);$("tilt").addEventListener("input",draw);
+  draw();
+})();
+</script>
+</body>
+</html>

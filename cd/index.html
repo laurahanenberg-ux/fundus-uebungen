@@ -175,6 +175,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
         <div class="rim" id="rim"></div>
         <span class="small" id="isnt"></span>
       </div>
+      <p class="help" style="border-left:3px solid var(--disc);padding:4px 0 4px 10px">Ein einzelnes Merkmal sagt noch nicht, ob eine Papille gesund ist. Schau immer auf alles zusammen: Größe der Papille, C/D-Wert, Farbe und Breite des Randsaums, ISNT-Regel und Gefäßverlauf. Passt eines davon nicht ins Bild, schau dir die anderen besonders genau an.</p>
       <div class="cmp">
         <div class="bar"><button class="btn primary" id="showsol">Musterlösung zeigen</button></div>
         <div id="cmp" aria-live="polite"></div>
@@ -261,8 +262,14 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     if(r===0.5)return {c:"warn",t:"Grenzbereich",n:"0,5 ist die obere Grenze des Normbereichs. Schau dir die Linien noch einmal genau an."};
     return {c:"crit",t:"über 0,5",n:"Über der Kursregel von 0,5. Das führt zu einem regulären Termin in der Augenarztpraxis."};}
   function sizeOf(c){return c<GROSS_UNTER?"groß":c>KLEIN_UEBER?"klein":"mittel";}
-  /* ISNT erst "nicht erfüllt", wenn I oder S mindestens 0,03 Papillendurchmesser schmaler ist als T. */
-  function isnt(m){var g=0.03-1e-9;return !(m.rim.T-m.rim.I>=g||m.rim.T-m.rim.S>=g);}
+  /* ISNT volle Regel: Reihenfolge I, S, N, T. "Nicht erfüllt", wenn ein Rand mindestens 0,03 Papillendurchmesser schmaler ist als der nächste in der Reihenfolge. */
+  var ISNT_ORD=["I","S","N","T"];
+  function isntStoert(m,k){var i=ISNT_ORD.indexOf(k);return i<3&&m.rim[ISNT_ORD[i+1]]-m.rim[k]>=0.03-1e-9;}
+  function isnt(m){return !ISNT_ORD.some(function(k){return isntStoert(m,k);});}
+  /* Ausnahme: Passt nur nasal nicht (S gegen N oder N gegen T), stimmt aber I, S, T ohne nasal, gilt "nur nasal aus der Reihe". */
+  function isntNurNasal(m){var g=0.03-1e-9;return !isnt(m)&&!isntStoert(m,"I")&&m.rim.T-m.rim.S<g;}
+  function isntKurz(m){return isnt(m)?"erfüllt":isntNurNasal(m)?"nur nasal aus der Reihe":"nicht erfüllt";}
+  function isntBraun(m,k){return isntNurNasal(m)?k==="N":isntStoert(m,k);}
 
   /* ---- Ansicht ---- */
   function setView(){var s=S();
@@ -326,15 +333,15 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     $("infer").textContent=m.inf>=0?fmt(m.inf,1)+" Papillendurchmesser":"Foveola liegt höher als die Papillenmitte";
     var names={I:"inferior",S:"superior",N:"nasal",T:"temporal"},mx=Math.max(m.rim.I,m.rim.S,m.rim.N,m.rim.T,0.001),h="";
     ["I","S","N","T"].forEach(function(k){var w=m.rim[k];
-      h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+((k==="I"||k==="S")?(m.rim.T-w>=0.03-1e-9?" class=\"low\"":""):(k==="N"&&w<=m.rim.T?" class=\"low\"":""))+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
+      h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+(isntBraun(m,k)?" class=\"low\"":"")+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
     $("rim").innerHTML=h;
-    $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Inferior und superior ist der Randsaum nicht schmaler als temporal.":"ISNT-Regel nicht erfüllt: Inferior oder superior ist der Randsaum nicht breiter als temporal.")+" Angaben in Papillendurchmessern.";
+    $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Der Randsaum wird von inferior über superior und nasal bis temporal schmaler.":isntNurNasal(m)?"ISNT-Regel: Nur nasal fällt aus der Reihe. Das muss nicht auffällig sein, weil die Gefäße nasal oft den Rand verdecken.":"ISNT-Regel nicht erfüllt: Der Randsaum folgt nicht der Reihenfolge inferior, superior, nasal, temporal.")+" Angaben in Papillendurchmessern.";
     $("out").value=cur.name+": C/D vertikal "+fmt(r1(m.cdv),1)+" geschätzt ("+cs.t+"), horizontal "+fmt(r1(m.cdh),1)+"; Papille "+sizeOf(m.circ)+" ("+fmt(m.circ,1)+"-mal bis zur Foveola); Randsaum I "+fmt(m.rim.I,2)+", S "+fmt(m.rim.S,2)+", N "+fmt(m.rim.N,2)+", T "+fmt(m.rim.T,2)+" PD; Foveola "+fmt(m.inf,1)+" PD unterhalb der Papillenmitte.";
     renderCmp(m);
   }
   function autorCode(){var s=S();function R(p){return {x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};}
     var m=metrics(s);
-    return "Musterlösung für: "+cur.name+" ("+cur.w+" × "+cur.h+" px)\nC/D vertikal "+fmt(r1(m.cdv),1)+", Papille "+sizeOf(m.circ)+", ISNT "+(isnt(m)?"erfüllt":"nicht erfüllt")+"\n"+
+    return "Musterlösung für: "+cur.name+" ("+cur.w+" × "+cur.h+" px)\nC/D vertikal "+fmt(r1(m.cdv),1)+", Papille "+sizeOf(m.circ)+", ISNT "+isntKurz(m)+"\n"+
       JSON.stringify({w:cur.w,h:cur.h,disc:{pts:s.disc.pts.map(R)},cup:{pts:s.cup.pts.map(R)},fov:R(s.fov)});}
 
   function renderCmp(m){
@@ -348,7 +355,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     h+="<table><tr><td></td><td class=\"small\" style=\"text-align:right\">du</td><td class=\"small\" style=\"text-align:right\">Lösung</td></tr>";
     h+="<tr><td>C/D vertikal</td><td style=\"text-align:right\">"+(m?fmt(mine,1):"–")+"</td><td style=\"text-align:right\">"+fmt(sol,1)+"</td></tr>";
     h+="<tr><td>Papillengröße</td><td style=\"text-align:right\">"+(m?sizeOf(m.circ):"–")+"</td><td style=\"text-align:right\">"+sizeOf(L.circ)+"</td></tr>";
-    h+="<tr><td>ISNT-Regel</td><td style=\"text-align:right\">"+(m?(isnt(m)?"erfüllt":"nicht erfüllt"):"–")+"</td><td style=\"text-align:right\">"+(isnt(L)?"erfüllt":"nicht erfüllt")+"</td></tr></table>";
+    h+="<tr><td>ISNT-Regel</td><td style=\"text-align:right\">"+(m?isntKurz(m):"–")+"</td><td style=\"text-align:right\">"+isntKurz(L)+"</td></tr></table>";
     if(m){var d=Math.round(Math.abs(mine-sol)*10);
       h+="<p>"+(d===0?"Dein C/D-Wert stimmt mit der Musterlösung überein.":d===1?"Du liegst eine Stufe neben der Musterlösung. Das passiert auch Geübten oft.":"Du liegst "+d+" Stufen neben der Musterlösung. Vergleiche, wo deine blaue Linie von der weißen abweicht, und achte auf die Stellen, an denen die kleinen Gefäße abbiegen.")+"</p>";}
     box.innerHTML=h;

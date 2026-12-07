@@ -161,12 +161,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
         <div class="note" id="autornote" aria-live="polite"></div>
       </div>
       <div class="hero">
-        <span class="lbl">C/D-Wert vertikal</span>
+        <span class="lbl" style="font-weight:700;color:var(--fg)">C/D-Wert vertikal (für die Dokumentation)</span>
         <div class="row"><span class="val" id="cdv">–</span><span class="est">geschätzt</span><span class="pill" id="cdstate" hidden></span></div>
         <span class="small" id="cdnote"></span>
       </div>
       <table>
-        <tr><td>C/D horizontal</td><td id="cdh">–</td></tr>
+        <tr style="color:var(--muted)"><td>C/D horizontal (zur Info)</td><td id="cdh">–</td></tr>
         <tr><td><span class="key" style="border-color:var(--disc)"></span>Papillengröße</td><td><b id="size">–</b><div class="small" id="sizen"></div></td></tr>
         <tr><td><span class="key" style="border-color:var(--fovea)"></span>Foveola unterhalb der Papillenmitte</td><td id="infer">–</td></tr>
       </table>
@@ -261,7 +261,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     if(r===0.5)return {c:"warn",t:"Grenzbereich",n:"0,5 ist die obere Grenze des Normbereichs. Schau dir die Linien noch einmal genau an."};
     return {c:"crit",t:"über 0,5",n:"Über der Kursregel von 0,5. Das führt zu einem regulären Termin in der Augenarztpraxis."};}
   function sizeOf(c){return c<GROSS_UNTER?"groß":c>KLEIN_UEBER?"klein":"mittel";}
-  function isnt(m){return m.rim.I>m.rim.T&&m.rim.S>m.rim.T;}
+  /* ISNT erst "nicht erfüllt", wenn I oder S mindestens 0,03 Papillendurchmesser schmaler ist als T. */
+  function isnt(m){var g=0.03-1e-9;return !(m.rim.T-m.rim.I>=g||m.rim.T-m.rim.S>=g);}
 
   /* ---- Ansicht ---- */
   function setView(){var s=S();
@@ -327,7 +328,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     ["I","S","N","T"].forEach(function(k){var w=m.rim[k];
       h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+(k!=="T"&&w<=m.rim.T?" class=\"low\"":"")+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
     $("rim").innerHTML=h;
-    $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Inferior und superior ist der Randsaum breiter als temporal.":"ISNT-Regel nicht erfüllt: Inferior oder superior ist der Randsaum nicht breiter als temporal.")+" Angaben in Papillendurchmessern.";
+    $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Inferior und superior ist der Randsaum nicht schmaler als temporal.":"ISNT-Regel nicht erfüllt: Inferior oder superior ist der Randsaum nicht breiter als temporal.")+" Angaben in Papillendurchmessern.";
     $("out").value=cur.name+": C/D vertikal "+fmt(r1(m.cdv),1)+" geschätzt ("+cs.t+"), horizontal "+fmt(r1(m.cdh),1)+"; Papille "+sizeOf(m.circ)+" ("+fmt(m.circ,1)+"-mal bis zur Foveola); Randsaum I "+fmt(m.rim.I,2)+", S "+fmt(m.rim.S,2)+", N "+fmt(m.rim.N,2)+", T "+fmt(m.rim.T,2)+" PD; Foveola "+fmt(m.inf,1)+" PD unterhalb der Papillenmitte.";
     renderCmp(m);
   }

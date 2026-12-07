@@ -238,7 +238,7 @@ h2{font-size:1.05rem;margin:0}
     A={ans:{},step:0,shown:false};
     $("intro").textContent="Beschreibe das Bild Abschnitt für Abschnitt wie im Dokumentationsbogen. Danach vergleichst du mit der Musterlösung.";
     $("task").hidden=false;$("task").textContent="Fundusbild "+(U.auge||"")+": Was siehst du?";
-    $("help").textContent="Ziehen verschiebt das Bild, mit zwei Fingern zoomst du. Rotfrei und Rotkanal helfen bei Gefäßen und Faserschicht.";
+    $("help").textContent="Ziehen verschiebt das Bild. Rotfrei und Rotkanal helfen bei Gefäßen und Faserschicht.";
     onTap=null;onDragItem=null;renderAspekte();}
   function solFor(f){return (U.loesung||{})[f.id];}
   function counts(sec){var c=0,n=0;sec.felder.forEach(function(f){var s=solFor(f);if(s==null)return;n++;if(A.ans[f.id]===s)c++;});return {c:c,n:n};}

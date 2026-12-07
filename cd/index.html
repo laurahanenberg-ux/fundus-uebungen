@@ -326,7 +326,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
     $("infer").textContent=m.inf>=0?fmt(m.inf,1)+" Papillendurchmesser":"Foveola liegt höher als die Papillenmitte";
     var names={I:"inferior",S:"superior",N:"nasal",T:"temporal"},mx=Math.max(m.rim.I,m.rim.S,m.rim.N,m.rim.T,0.001),h="";
     ["I","S","N","T"].forEach(function(k){var w=m.rim[k];
-      h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+(k!=="T"&&w<=m.rim.T?" class=\"low\"":"")+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
+      h+="<span>"+names[k]+"</span><span class=\"b\"><i style=\"width:"+Math.round(w/mx*100)+"%\""+((k==="I"||k==="S")?(m.rim.T-w>=0.03-1e-9?" class=\"low\"":""):(k==="N"&&w<=m.rim.T?" class=\"low\"":""))+"></i></span><span class=\"small\">"+fmt(w,2)+"</span>";});
     $("rim").innerHTML=h;
     $("isnt").textContent=(isnt(m)?"ISNT-Regel erfüllt: Inferior und superior ist der Randsaum nicht schmaler als temporal.":"ISNT-Regel nicht erfüllt: Inferior oder superior ist der Randsaum nicht breiter als temporal.")+" Angaben in Papillendurchmessern.";
     $("out").value=cur.name+": C/D vertikal "+fmt(r1(m.cdv),1)+" geschätzt ("+cs.t+"), horizontal "+fmt(r1(m.cdh),1)+"; Papille "+sizeOf(m.circ)+" ("+fmt(m.circ,1)+"-mal bis zur Foveola); Randsaum I "+fmt(m.rim.I,2)+", S "+fmt(m.rim.S,2)+", N "+fmt(m.rim.N,2)+", T "+fmt(m.rim.T,2)+" PD; Foveola "+fmt(m.inf,1)+" PD unterhalb der Papillenmitte.";

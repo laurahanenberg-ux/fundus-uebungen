@@ -70,6 +70,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right}
 .small{font-size:.85rem;color:var(--muted)}
+.fotohinweis{margin:0;flex:1 1 260px;max-width:60ch}
 .key{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;vertical-align:-1px;margin-right:6px}
 .rim{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:.9rem}
 .rim .b{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
@@ -99,7 +100,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:.88rem}
   <div class="bar">
     <label for="pick" style="font-size:.9rem">Bild</label>
     <select id="pick"></select>
-    <span class="btn upload">Eigenes Foto laden<input type="file" id="file" accept="image/*" aria-label="Eigenes Fundusfoto laden"></span>
+    <span class="btn upload">Eigenes Foto laden<input type="file" id="file" accept="image/*" aria-label="Eigenes Fundusfoto laden" aria-describedby="fotohinweis"></span>
+    <p class="small fotohinweis" id="fotohinweis">Dein Foto bleibt auf deinem Gerät und wird nicht irgendwo hochgeladen. Nimm zur Sicherung des Datenschutzes trotzdem nur Fotos, auf denen kein Name steht.</p>
   </div>
 
   <div class="main">
